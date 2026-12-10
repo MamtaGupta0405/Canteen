@@ -18,6 +18,7 @@ import {
   X,
   Clock,
   Coffee,
+  ShoppingCart,
 } from "lucide-react";
 
 export const SlideProfile = () => {
@@ -39,8 +40,12 @@ export const SlideProfile = () => {
       menus: [
         { name: "My Profile", icon: UserRound, path: "/profile" },
         { name: "My Orders", icon: ShoppingBag, path: "/orders" },
-        { name: "Order History", icon: History, path: "/order-history" },
+       {
+          name:"MyCart",icon:ShoppingCart,path:"/MyCart"
+        },
         { name: "Favorites", icon: Heart, path: "/favorites" },
+        
+         { name: "Order History", icon: History, path: "/order-history" },
       ],
     },
 

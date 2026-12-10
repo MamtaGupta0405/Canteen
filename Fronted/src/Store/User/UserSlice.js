@@ -105,7 +105,7 @@ const UserSlice = createSlice({
         state.message = action.payload.message;
 
         // Save user data
-        localStorage.setItem("user", JSON.stringify(action.payload.user));
+        localStorage.setItem("user", JSON.stringify(action.payload.user));//login ka data stire karta hai
       })
       .addCase(loginThunk.rejected, (state, action) => {
         state.loading = false;

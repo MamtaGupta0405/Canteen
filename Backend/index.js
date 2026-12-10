@@ -6,6 +6,10 @@ import express from "express";
 import { connectdb } from "./config/db.js";
 import UserRouter from "./User/Route/UserRoute.js";
 import ProductRouter from "./ProductManagement/Route/ProductRoute.js";
+import CartRouter from "./AddToCard/Route/AddToCardRoute.js";
+import RazorPayRouter from "./User/Route/RazorPayRoute.js";
+import BookingRouter from "./User/Route/BookingRoute.js";
+import ManageOrderRouter from "./Canteen/ManageOrder/ManageOrderRoute/ManageOrderRoute.js";
 
 const app = express();
 app.use(cookieParser());
@@ -23,6 +27,10 @@ app.get("/", (req, res) => {
 //  API
 app.use('/',UserRouter)
 app.use("/",ProductRouter)
+app.use("/",CartRouter)
+app.use("/",RazorPayRouter)
+app.use("/",BookingRouter)
+app.use("/",ManageOrderRouter)
 const port = process.env.PORT || 3000; //agar env load nhi hu tau
 
 connectdb().then(()=>{
