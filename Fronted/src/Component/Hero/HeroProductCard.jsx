@@ -1,6 +1,13 @@
 import React, { useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { ShoppingCart, Zap, ArrowLeft, Heart } from "lucide-react";
+import {
+  ShoppingCart,
+  Zap,
+  Heart,
+  Tag,
+  CheckCircle2,
+  LoaderCircle,
+} from "lucide-react";
 import toast from "react-hot-toast";
 
 import { toggleProductLikeThunk } from "../../Store/Product/ProductApi";
@@ -21,7 +28,6 @@ export const HeroProductCard = ({ product }) => {
 
   const { isAuthorized } = useSelector((state) => state.userReducer);
 
-  const [showDetails, setShowDetails] = useState(false);
   const [buying, setBuying] = useState(false);
   const [adding, setAdding] = useState(false);
   const [liking, setLiking] = useState(false);
@@ -45,6 +51,8 @@ export const HeroProductCard = ({ product }) => {
       return;
     }
 
+    if (liking) return;
+
     try {
       setLiking(true);
 
@@ -66,6 +74,13 @@ export const HeroProductCard = ({ product }) => {
 
   // ADD TO CART
   const handleAddToCart = async () => {
+    if (adding || isAlreadyAdded) return;
+
+    if (!isAuthorized) {
+      toast.error("Please login to add products to cart");
+      return;
+    }
+
     try {
       setAdding(true);
 
@@ -85,6 +100,13 @@ export const HeroProductCard = ({ product }) => {
 
   // BUY NOW - RAZORPAY
   const handleBuyNow = async () => {
+    if (buying) return;
+
+    if (!isAuthorized) {
+      toast.error("Please login to buy products");
+      return;
+    }
+
     try {
       setBuying(true);
 
@@ -111,7 +133,9 @@ export const HeroProductCard = ({ product }) => {
             const result = await dispatch(
               verifyRazorpayPaymentThunk({
                 razorpay_order_id: response.razorpay_order_id,
+
                 razorpay_payment_id: response.razorpay_payment_id,
+
                 razorpay_signature: response.razorpay_signature,
               }),
             ).unwrap();
@@ -168,53 +192,51 @@ export const HeroProductCard = ({ product }) => {
   };
 
   return (
-    <div className="group bg-white rounded-3xl overflow-hidden shadow-md border border-orange-100 hover:shadow-xl transition-all duration-300">
+    <div className="group w-full h-full bg-white rounded-3xl overflow-hidden border border-orange-100 shadow-md hover:shadow-xl transition-shadow duration-300">
       {/* PRODUCT IMAGE */}
-      <div
-        onClick={() => setShowDetails(!showDetails)}
-        className="relative overflow-hidden bg-orange-50 cursor-pointer"
-      >
+      <div className="relative h-52 overflow-hidden bg-orange-50">
         <img
           src={product.image}
           alt={product.productName}
-          className="w-full h-52 object-cover transition-transform duration-500 group-hover:scale-105"
+          className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
         />
 
         {/* SPECIAL BADGE */}
         {product.isFeatured && (
-          <span className="absolute top-4 left-4 bg-orange-500 text-white text-xs font-bold px-4 py-2 rounded-full">
+          <span className="absolute top-4 left-4 bg-orange-500 text-white text-xs font-bold px-4 py-2 rounded-full shadow-lg">
             ⭐ Special
           </span>
         )}
 
         {/* LIKE BUTTON */}
         <button
+          type="button"
           onClick={handleLike}
           disabled={liking}
-          className="absolute top-4 right-4 w-11 h-11 rounded-full bg-white shadow-lg flex items-center justify-center hover:scale-110 transition-all disabled:opacity-60"
+          className="absolute top-4 right-4 w-11 h-11 rounded-full bg-white/95 backdrop-blur-sm shadow-lg flex items-center justify-center hover:scale-110 transition-transform duration-300 disabled:opacity-60"
           title={isLiked ? "Unlike product" : "Like product"}
         >
-          <Heart
-            size={22}
-            className={`transition-all ${
-              isLiked ? "fill-red-500 text-red-500" : "text-gray-500"
-            }`}
-          />
+          {liking ? (
+            <LoaderCircle size={21} className="animate-spin text-orange-500" />
+          ) : (
+            <Heart
+              size={22}
+              className={
+                isLiked ? "fill-red-500 text-red-500" : "text-gray-500"
+              }
+            />
+          )}
         </button>
-
-        {!showDetails && (
-          <span className="absolute bottom-3 right-3 bg-white text-orange-600 text-xs font-bold px-3 py-2 rounded-full shadow">
-            View Details
-          </span>
-        )}
       </div>
 
-      {/* PRODUCT DETAILS */}
+      {/* PRODUCT CONTENT */}
       <div className="p-5">
-        <h3 className="text-lg font-extrabold text-gray-800 truncate">
+        {/* PRODUCT NAME */}
+        <h3 className="text-xl font-extrabold text-gray-800 line-clamp-1">
           {product.productName}
         </h3>
 
+        {/* PRICE */}
         <div className="flex items-center gap-3 mt-3">
           <span className="text-2xl font-extrabold text-orange-600">
             ₹{product.price}
@@ -227,73 +249,71 @@ export const HeroProductCard = ({ product }) => {
           )}
         </div>
 
-        {/* FULL DETAILS */}
-        {showDetails && (
-          <div className="mt-4 border-t border-orange-100 pt-4">
-            <p className="text-sm text-gray-500 leading-relaxed">
-              {product.description}
-            </p>
+        {/* DESCRIPTION */}
+        <p className="text-sm text-gray-500 leading-relaxed mt-3 line-clamp-2 min-h-[40px]">
+          {product.description || "Fresh and delicious food prepared for you."}
+        </p>
 
-            <p className="text-sm text-gray-600 mt-3">
-              <span className="font-bold">Category:</span> {product.category}
-            </p>
+        {/* CATEGORY ONLY */}
+        <div className="flex items-center gap-2 mt-4 py-3 border-y border-orange-100 text-sm text-gray-600">
+          <Tag size={16} className="text-orange-500 shrink-0" />
 
-            <p className="text-sm text-gray-600 mt-2">
-              <span className="font-bold">Available Stock:</span>{" "}
-              {product.stock}
-            </p>
+          <span>{product.category}</span>
+        </div>
 
-            {/* BUTTONS */}
-            <div className="flex gap-3 mt-5">
-              {/* ADD TO CART */}
-              <button
-                onClick={handleAddToCart}
-                disabled={product.stock <= 0 || isAlreadyAdded || adding}
-                className={`flex-1 flex items-center justify-center gap-2 py-3 rounded-xl font-bold transition disabled:opacity-50 disabled:cursor-not-allowed ${
-                  isAlreadyAdded
-                    ? "bg-green-100 text-green-700"
-                    : "bg-orange-100 text-orange-600 hover:bg-orange-200"
-                }`}
-              >
-                {adding ? (
-                  <span className="loading loading-spinner loading-xs"></span>
-                ) : (
-                  <ShoppingCart size={18} />
-                )}
+        {/* ACTION BUTTONS */}
+        <div className="flex gap-3 mt-5">
+          {/* ADD TO CART */}
+          <button
+            type="button"
+            onClick={handleAddToCart}
+            disabled={product.stock <= 0 || isAlreadyAdded || adding}
+            className={`flex-1 min-w-0 flex items-center justify-center gap-2 py-3.5 rounded-xl font-bold text-sm transition-all duration-300 active:scale-95 disabled:cursor-not-allowed ${
+              isAlreadyAdded
+                ? "bg-green-100 text-green-700 border border-green-200"
+                : adding
+                  ? "bg-orange-400 text-white cursor-wait"
+                  : "bg-orange-100 text-orange-600 hover:bg-orange-200"
+            }`}
+          >
+            {adding ? (
+              <>
+                <LoaderCircle size={19} className="animate-spin shrink-0" />
+                <span>Adding...</span>
+              </>
+            ) : isAlreadyAdded ? (
+              <>
+                <CheckCircle2 size={19} className="shrink-0" />
+                <span>Added</span>
+              </>
+            ) : (
+              <>
+                <ShoppingCart size={19} className="shrink-0" />
+                <span>Add Cart</span>
+              </>
+            )}
+          </button>
 
-                {isAlreadyAdded
-                  ? "Already Added"
-                  : adding
-                    ? "Adding..."
-                    : "Add Cart"}
-              </button>
-
-              {/* BUY NOW */}
-              <button
-                onClick={handleBuyNow}
-                disabled={product.stock <= 0 || buying}
-                className="flex-1 flex items-center justify-center gap-2 bg-orange-500 text-white py-3 rounded-xl font-bold hover:bg-orange-600 transition disabled:opacity-50"
-              >
-                {buying ? (
-                  <span className="loading loading-spinner loading-xs"></span>
-                ) : (
-                  <Zap size={18} />
-                )}
-
-                {buying ? "Processing..." : "Buy Now"}
-              </button>
-            </div>
-
-            {/* HIDE DETAILS */}
-            <button
-              onClick={() => setShowDetails(false)}
-              className="flex items-center justify-center gap-2 w-full mt-4 text-orange-600 font-semibold text-sm hover:text-orange-700"
-            >
-              <ArrowLeft size={16} />
-              Hide Details
-            </button>
-          </div>
-        )}
+          {/* BUY NOW */}
+          <button
+            type="button"
+            onClick={handleBuyNow}
+            disabled={product.stock <= 0 || buying}
+            className="flex-1 min-w-0 flex items-center justify-center gap-2 bg-orange-500 text-white py-3.5 rounded-xl font-bold text-sm hover:bg-orange-600 transition-all duration-300 active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            {buying ? (
+              <>
+                <LoaderCircle size={19} className="animate-spin shrink-0" />
+                <span>Processing...</span>
+              </>
+            ) : (
+              <>
+                <Zap size={19} className="shrink-0" />
+                <span>Buy Now</span>
+              </>
+            )}
+          </button>
+        </div>
       </div>
     </div>
   );

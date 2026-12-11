@@ -21,22 +21,18 @@ const RazorpaySchema = new mongoose.Schema(
           ref: "Product",
           required: true,
         },
-
         productName: {
           type: String,
           required: true,
         },
-
         price: {
           type: Number,
           required: true,
         },
-
         quantity: {
           type: Number,
           required: true,
         },
-
         subtotal: {
           type: Number,
           required: true,
@@ -52,7 +48,7 @@ const RazorpaySchema = new mongoose.Schema(
 
     razorpayPaymentId: {
       type: String,
-      default: null,
+      default: undefined,
     },
 
     razorpaySignature: {
@@ -80,7 +76,6 @@ const RazorpaySchema = new mongoose.Schema(
 );
 
 // Only actual string payment IDs must be unique.
-// Multiple null values are allowed.
 RazorpaySchema.index(
   { razorpayPaymentId: 1 },
   {

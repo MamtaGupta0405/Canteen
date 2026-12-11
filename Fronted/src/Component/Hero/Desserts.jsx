@@ -1,180 +1,144 @@
-
 import React, { useRef } from "react";
 import { useSelector } from "react-redux";
-import {
-    Cake,
-    ChevronLeft,
-    ChevronRight
-} from "lucide-react";
+import { Cake, ChevronLeft, ChevronRight } from "lucide-react";
 
 import { HeroProductCard } from "./HeroProductCard";
 
 export const Desserts = () => {
+  const { products } = useSelector((state) => state.ProductReducer);
 
-    const { products } = useSelector(
-        (state) => state.ProductReducer
-    );
+  const sliderRef = useRef(null);
+  const isDragging = useRef(false);
+  const startX = useRef(0);
+  const scrollStart = useRef(0);
 
-    const sliderRef = useRef(null);
-    const isDragging = useRef(false);
-    const startX = useRef(0);
-    const scrollStart = useRef(0);
+  // FILTER DESSERT PRODUCTS
+  const desserts =
+    products?.filter((product) => product.category === "Desserts") || [];
 
-    // Filter Desserts Products
-    const desserts = products?.filter(
-        (product) => product.category === "Desserts"
-    ) || [];
+  // SLIDE ONE CARD
+  const slide = (direction) => {
+    const slider = sliderRef.current;
+    if (!slider) return;
 
-    // Slide Left
-    const slideLeft = () => {
-        sliderRef.current?.scrollBy({
-            left: -350,
-            behavior: "smooth"
-        });
-    };
+    const card = slider.querySelector(".dessert-card");
+    if (!card) return;
 
-    // Slide Right
-    const slideRight = () => {
-        sliderRef.current?.scrollBy({
-            left: 350,
-            behavior: "smooth"
-        });
-    };
+    const gap = 20;
+    const cardWidth = card.getBoundingClientRect().width;
 
-    // Mouse Drag Start
-    const handleMouseDown = (e) => {
-        if (e.button !== 0) return;
+    slider.scrollBy({
+      left: direction * (cardWidth + gap),
+      behavior: "smooth",
+    });
+  };
 
-        isDragging.current = true;
-        startX.current = e.pageX;
-        scrollStart.current = sliderRef.current.scrollLeft;
-    };
+  // DRAG START
+  const handleMouseDown = (e) => {
+    if (e.button !== 0) return;
 
-    // Mouse Drag Move
-    const handleMouseMove = (e) => {
-        if (!isDragging.current) return;
+    isDragging.current = true;
+    startX.current = e.pageX;
+    scrollStart.current = sliderRef.current.scrollLeft;
+  };
 
-        e.preventDefault();
+  // DRAG MOVE
+  const handleMouseMove = (e) => {
+    if (!isDragging.current) return;
 
-        const distance = e.pageX - startX.current;
+    e.preventDefault();
 
-        sliderRef.current.scrollLeft =
-            scrollStart.current - distance;
-    };
+    sliderRef.current.scrollLeft =
+      scrollStart.current - (e.pageX - startX.current);
+  };
 
-    // Mouse Drag End
-    const handleMouseUp = () => {
-        isDragging.current = false;
-    };
+  // DRAG END
+  const handleMouseUp = () => {
+    isDragging.current = false;
+  };
 
-    return (
-        <section className="py-8">
-
-            {/* Heading */}
-            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-7">
-
-                <div>
-                    <div className="flex items-center gap-3">
-
-                        <div className="bg-orange-100 p-3 rounded-2xl">
-                            <Cake
-                                size={28}
-                                className="text-orange-500"
-                            />
-                        </div>
-
-                        <h2 className="text-2xl md:text-3xl font-extrabold text-gray-800">
-                            Sweet Desserts
-                        </h2>
-
-                    </div>
-
-                    <p className="text-gray-500 mt-3">
-                        Life is sweet, enjoy something sweeter! 🍰
-                    </p>
-                </div>
-
-                <span className="bg-orange-100 text-orange-600 px-5 py-2 rounded-full font-semibold text-sm">
-                    {desserts.length} Items
-                </span>
-
+  return (
+    <section className="w-full min-w-0 py-5">
+      {/* SECTION HEADING */}
+      <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-4 mb-7">
+        <div>
+          <div className="flex items-center gap-3">
+            <div className="bg-orange-100 p-3 rounded-2xl">
+              <Cake size={28} className="text-orange-500" />
             </div>
 
-            {/* Products Slider */}
-            {desserts.length > 0 ? (
+            <h2 className="text-2xl md:text-3xl font-extrabold text-gray-800">
+              Sweet Desserts
+            </h2>
+          </div>
 
-                <div className="flex items-center gap-3 w-full">
+          <p className="text-gray-500 mt-3">
+            Life is sweet, enjoy something sweeter! 🍰
+          </p>
+        </div>
 
-                    {/* Left Arrow */}
-                    <button
-                        type="button"
-                        onClick={slideLeft}
-                        className="shrink-0 w-12 h-12 flex items-center justify-center rounded-full bg-white text-orange-600 shadow-md hover:bg-orange-500 hover:text-white transition-all duration-300"
-                    >
-                        <ChevronLeft size={27} />
-                    </button>
+        {/* ITEM COUNT */}
+        <span className="bg-orange-100 text-orange-600 px-5 py-2 rounded-full font-semibold text-sm w-fit">
+          {desserts.length} Items
+        </span>
+      </div>
 
-                    {/* Slider */}
-                    <div
-                        ref={sliderRef}
-                        className="flex-1 min-w-0 flex flex-nowrap items-stretch gap-7 overflow-x-auto overflow-y-hidden pb-5 cursor-grab active:cursor-grabbing select-none"
-                        style={{
-                            scrollbarWidth: "none",
-                            msOverflowStyle: "none"
-                        }}
-                        onMouseDown={handleMouseDown}
-                        onMouseMove={handleMouseMove}
-                        onMouseUp={handleMouseUp}
-                        onMouseLeave={handleMouseUp}
-                    >
+      {/* DESSERT SLIDER */}
+      {desserts.length > 0 ? (
+        <div className="relative w-full min-w-0">
+          {/* LEFT ARROW */}
+          <button
+            type="button"
+            onClick={() => slide(-1)}
+            className="absolute -left-6 top-1/2 -translate-y-1/2 z-20 w-11 h-11 flex items-center justify-center rounded-full bg-white text-orange-600 shadow-lg border border-orange-100 hover:bg-orange-500 hover:text-white transition-all duration-300"
+          >
+            <ChevronLeft size={25} />
+          </button>
 
-                        {desserts.map((product) => (
+          {/* SLIDER */}
+          <div
+            ref={sliderRef}
+            className="w-full min-w-0 flex flex-nowrap items-stretch gap-5 overflow-x-auto overflow-y-hidden pb-5 snap-x snap-mandatory cursor-grab active:cursor-grabbing select-none"
+            style={{
+              scrollbarWidth: "none",
+              msOverflowStyle: "none",
+            }}
+            onMouseDown={handleMouseDown}
+            onMouseMove={handleMouseMove}
+            onMouseUp={handleMouseUp}
+            onMouseLeave={handleMouseUp}
+          >
+            {desserts.map((product) => (
+              <div
+                key={product._id}
+                className="dessert-card shrink-0 snap-start w-full sm:w-[calc((100%-20px)/2)] lg:w-[calc((100%-40px)/3)] xl:w-[calc((100%-60px)/4)]"
+              >
+                <HeroProductCard product={product} />
+              </div>
+            ))}
+          </div>
 
-                            <div
-                                key={product._id}
-                                className="flex-shrink-0 w-[85%] sm:w-[47%] lg:w-[31%] xl:w-[23%]"
-                            >
-                                <HeroProductCard
-                                    product={product}
-                                />
-                            </div>
+          {/* RIGHT ARROW */}
+          <button
+            type="button"
+            onClick={() => slide(1)}
+            className="absolute -right-6 top-1/2 -translate-y-1/2 z-20 w-11 h-11 flex items-center justify-center rounded-full bg-white text-orange-600 shadow-lg border border-orange-100 hover:bg-orange-500 hover:text-white transition-all duration-300"
+          >
+            <ChevronRight size={25} />
+          </button>
+        </div>
+      ) : (
+        /* EMPTY STATE */
+        <div className="bg-white border border-orange-100 rounded-3xl py-14 text-center shadow-sm">
+          <div className="text-6xl mb-4">🍰</div>
 
-                        ))}
+          <h3 className="text-xl font-bold text-gray-800">
+            No Desserts Available
+          </h3>
 
-                    </div>
-
-                    {/* Right Arrow */}
-                    <button
-                        type="button"
-                        onClick={slideRight}
-                        className="shrink-0 w-12 h-12 flex items-center justify-center rounded-full bg-white text-orange-600 shadow-md hover:bg-orange-500 hover:text-white transition-all duration-300"
-                    >
-                        <ChevronRight size={27} />
-                    </button>
-
-                </div>
-
-            ) : (
-
-                /* Empty State */
-                <div className="bg-white border border-orange-100 rounded-3xl py-14 text-center shadow-sm">
-
-                    <div className="text-6xl mb-4">
-                        🍰
-                    </div>
-
-                    <h3 className="text-xl font-bold text-gray-800">
-                        No Desserts Available
-                    </h3>
-
-                    <p className="text-gray-500 mt-2">
-                        Sweet treats are coming soon!
-                    </p>
-
-                </div>
-
-            )}
-
-        </section>
-    );
+          <p className="text-gray-500 mt-2">Sweet treats are coming soon!</p>
+        </div>
+      )}
+    </section>
+  );
 };

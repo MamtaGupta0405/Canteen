@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useSelector } from "react-redux";
 import { FaStar } from "react-icons/fa";
 import { HeroProductCard } from "./HeroProductCard";
@@ -8,22 +8,48 @@ export const TodaySpecial = () => {
 
   const [specialProducts, setSpecialProducts] = useState([]);
 
+  const sliderRef = useRef(null);
+  const trackRef = useRef(null);
+  const groupRef = useRef(null);
+
+  const isDragging = useRef(false);
+  const startX = useRef(0);
+  const startOffset = useRef(0);
+  const offsetRef = useRef(0);
+
+  // APPLY SLIDER POSITION
+  const applyOffset = (value) => {
+    const group = groupRef.current;
+    const track = trackRef.current;
+
+    if (!group || !track) return;
+
+    const groupWidth = group.offsetWidth;
+
+    if (!groupWidth) return;
+
+    const newOffset = ((value % groupWidth) + groupWidth) % groupWidth;
+
+    offsetRef.current = newOffset;
+
+    track.style.transform = `translate3d(${-newOffset}px, 0, 0)`;
+  };
+
+  // GET SPECIAL PRODUCTS
   useEffect(() => {
     if (!products || products.length === 0) return;
 
-    // 1. Get Featured Products
+    // FEATURED PRODUCTS
     const featuredProducts = products.filter(
       (product) => product.isFeatured === true || product.isFeatured === "true",
     );
 
-    // 2. If no featured products, use all products
+    // FALLBACK TO ALL PRODUCTS
     const availableProducts =
       featuredProducts.length > 0 ? featuredProducts : products;
 
-    // 3. Current Timestamp
     const currentTime = Date.now();
 
-    // 4. Get LocalStorage Data
     let savedData = null;
 
     try {
@@ -32,7 +58,7 @@ export const TodaySpecial = () => {
       localStorage.removeItem("todaySpecial");
     }
 
-    // 5. Check 24 Hours
+    // CHECK 24 HOURS
     if (savedData && savedData.timestamp && savedData.ids) {
       const isValid = currentTime - savedData.timestamp < 24 * 60 * 60 * 1000;
 
@@ -50,7 +76,7 @@ export const TodaySpecial = () => {
       }
     }
 
-    // 6. Random Shuffle
+    // RANDOM SHUFFLE
     const shuffledProducts = [...availableProducts];
 
     for (let i = shuffledProducts.length - 1; i > 0; i--) {
@@ -62,10 +88,10 @@ export const TodaySpecial = () => {
       ];
     }
 
-    // 7. Select Random 4
+    // SELECT RANDOM 4
     const selectedProducts = shuffledProducts.slice(0, 4);
 
-    // 8. Save in LocalStorage
+    // SAVE LOCAL STORAGE
     localStorage.setItem(
       "todaySpecial",
       JSON.stringify({
@@ -77,9 +103,121 @@ export const TodaySpecial = () => {
     setSpecialProducts(selectedProducts);
   }, [products]);
 
+  // RESET SLIDER
+  useEffect(() => {
+    if (!specialProducts.length) return;
+
+    offsetRef.current = 0;
+
+    const frame = requestAnimationFrame(() => {
+      applyOffset(0);
+    });
+
+    return () => cancelAnimationFrame(frame);
+  }, [specialProducts]);
+
+  // SMOOTH CONTINUOUS AUTO SLIDE
+  useEffect(() => {
+    if (!specialProducts.length) return;
+
+    let animationId;
+    let previousTime = 0;
+
+    const speed = 80; // Pixels per second
+
+    const animate = (time) => {
+      if (!previousTime) previousTime = time;
+
+      const delta = Math.min(time - previousTime, 40);
+
+      previousTime = time;
+
+      if (!isDragging.current) {
+        const group = groupRef.current;
+
+        if (group && group.offsetWidth > 0) {
+          const movement = (speed * delta) / 1000;
+
+          applyOffset(offsetRef.current + movement);
+        }
+      }
+
+      animationId = requestAnimationFrame(animate);
+    };
+
+    animationId = requestAnimationFrame(animate);
+
+    return () => {
+      cancelAnimationFrame(animationId);
+    };
+  }, [specialProducts]);
+
+  // MOUSE / TOUCH DRAG START
+  const handlePointerDown = (e) => {
+    if (e.pointerType === "mouse" && e.button !== 0) {
+      return;
+    }
+
+    isDragging.current = true;
+
+    startX.current = e.clientX;
+    startOffset.current = offsetRef.current;
+
+    e.currentTarget.setPointerCapture(e.pointerId);
+  };
+
+  // DRAG MOVE
+  const handlePointerMove = (e) => {
+    if (!isDragging.current) return;
+
+    const distance = e.clientX - startX.current;
+
+    applyOffset(startOffset.current - distance);
+  };
+
+  // DRAG STOP
+  const handlePointerUp = () => {
+    isDragging.current = false;
+  };
+
   return (
-    <section className="py-8">
-      {/* Special Banner */}
+    <section className="w-full min-w-0 py-5">
+      {/* SLIDER CSS */}
+      <style>{`
+        .today-special-slider {
+          width: 100%;
+          overflow: hidden;
+          touch-action: pan-y;
+          user-select: none;
+          -webkit-user-select: none;
+        }
+
+        .today-special-track {
+          display: flex;
+          width: max-content;
+          will-change: transform;
+        }
+
+        .today-special-group {
+          display: flex;
+          flex-shrink: 0;
+          gap: 28px;
+          padding-right: 28px;
+        }
+
+        .today-special-card {
+          flex: 0 0 280px;
+          min-width: 0;
+        }
+
+        @media (max-width: 640px) {
+          .today-special-card {
+            flex-basis: 85vw;
+          }
+        }
+      `}</style>
+
+      {/* SPECIAL BANNER */}
       <div className="bg-gradient-to-r from-orange-500 via-red-500 to-pink-500 rounded-3xl p-7 md:p-10 mb-8 text-white shadow-lg relative overflow-hidden">
         <div className="absolute -right-10 -top-10 w-48 h-48 bg-white/10 rounded-full"></div>
 
@@ -103,8 +241,8 @@ export const TodaySpecial = () => {
         </div>
       </div>
 
-      {/* Products Heading */}
-      <div className="flex justify-between items-center mb-7">
+      {/* PRODUCTS HEADING */}
+      <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-4 mb-7">
         <div>
           <h3 className="text-2xl md:text-3xl font-extrabold text-gray-800">
             Special For You
@@ -113,24 +251,49 @@ export const TodaySpecial = () => {
           <p className="text-gray-500 mt-2">Our most loved food items ❤️</p>
         </div>
 
-        <span className="bg-orange-100 text-orange-600 px-5 py-2 rounded-full text-sm font-semibold">
+        <span className="bg-orange-100 text-orange-600 px-5 py-2 rounded-full text-sm font-semibold w-fit">
           {specialProducts.length} Items
         </span>
       </div>
 
-      {/* Special Products */}
+      {/* SPECIAL PRODUCTS */}
       {specialProducts.length > 0 ? (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-7">
-          {specialProducts.map((product) => (
-            <div
-              key={product._id}
-              className="rounded-2xl transition-all duration-500 ease-in-out transform hover:-rotate-2 hover:scale-105 hover:shadow-2xl"
-            >
-              <HeroProductCard product={product} />
+        <div className="w-full min-w-0">
+          <div
+            ref={sliderRef}
+            className="today-special-slider cursor-grab active:cursor-grabbing"
+            onPointerDown={handlePointerDown}
+            onPointerMove={handlePointerMove}
+            onPointerUp={handlePointerUp}
+            onPointerCancel={handlePointerUp}
+            onDragStart={(e) => e.preventDefault()}
+          >
+            <div ref={trackRef} className="today-special-track">
+              {/* FIRST GROUP */}
+              <div ref={groupRef} className="today-special-group">
+                {specialProducts.map((product) => (
+                  <div key={product._id} className="today-special-card">
+                    <HeroProductCard product={product} />
+                  </div>
+                ))}
+              </div>
+
+              {/* DUPLICATE GROUP */}
+              <div className="today-special-group" aria-hidden="true">
+                {specialProducts.map((product, index) => (
+                  <div
+                    key={`${product._id}-duplicate-${index}`}
+                    className="today-special-card"
+                  >
+                    <HeroProductCard product={product} />
+                  </div>
+                ))}
+              </div>
             </div>
-          ))}
+          </div>
         </div>
       ) : (
+        /* EMPTY STATE */
         <div className="bg-white border border-orange-100 rounded-3xl py-14 text-center shadow-sm">
           <div className="text-6xl mb-4">⭐</div>
 

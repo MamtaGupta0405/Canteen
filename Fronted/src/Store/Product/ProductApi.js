@@ -108,3 +108,45 @@ export const getLikedProductsThunk = createAsyncThunk(
     }
   },
 );
+
+// SEARCH PRODUCTS (advanced: filters + sort + pagination)
+// dispatch(searchProductsThunk({ q: "pizza", category: "snacks", minPrice: 50,
+//          maxPrice: 300, maxPrepTime: 20, sort: "price_asc", page: 1, limit: 12 }))
+export const searchProductsThunk = createAsyncThunk(
+  "product/search",
+  async (params = {}, { rejectWithValue }) => {
+    try {
+      // Khaali / undefined values query se hata do
+      const cleanParams = Object.fromEntries(
+        Object.entries(params).filter(
+          ([, v]) => v !== undefined && v !== null && v !== "",
+        ),
+      );
+
+      const response = await axiosInstance.get("/search-products", {
+        params: cleanParams,
+      });
+      return response.data;
+    } catch (error) {
+      return rejectWithValue(error.response?.data?.message || "Search failed");
+    }
+  },
+);
+
+// SEARCH SUGGESTIONS (navbar autocomplete)
+// dispatch(searchSuggestionsThunk("pi"))
+export const searchSuggestionsThunk = createAsyncThunk(
+  "product/searchSuggestions",
+  async (q, { rejectWithValue }) => {
+    try {
+      const response = await axiosInstance.get("/search-suggestions", {
+        params: { q },
+      });
+      return response.data;
+    } catch (error) {
+      return rejectWithValue(
+        error.response?.data?.message || "Failed to fetch suggestions",
+      );
+    }
+  },
+);

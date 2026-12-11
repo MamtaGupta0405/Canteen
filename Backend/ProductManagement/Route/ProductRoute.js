@@ -8,6 +8,8 @@ import {
   deleteProduct,
   toggleProductLike,
   getLikedProducts,
+  searchProducts,
+  searchSuggestions,
 } from "../Controller/ProductController.js";
 
 import isAuthorized from "../../Middleware/IsAuthorized.js";
@@ -15,17 +17,25 @@ import isCanteenOwner from "../../Middleware/IsCanteenOwner.js";
 
 const ProductRouter = express.Router();
 
-// Public Routes
+// ================= Public Routes =================
 ProductRouter.get("/all-products", getAllProducts);
+
+// Search (advanced) + autocomplete suggestions
+// GET /search-products?q=pizza&category=snacks&minPrice=50&maxPrice=300&sort=relevance&page=1&limit=12
+ProductRouter.get("/search-products", searchProducts);
+// GET /search-suggestions?q=pi
+ProductRouter.get("/search-suggestions", searchSuggestions);
+
 ProductRouter.get("/product-details/:id", getSingleProduct);
 
-// Like / Unlike Routes
+// ================= User Routes =================
+// Like / Unlike
 ProductRouter.put("/like/:id", isAuthorized, toggleProductLike);
 
 // Get All Liked Products
 ProductRouter.get("/liked-products", isAuthorized, getLikedProducts);
 
-// Canteen Owner Routes
+// ================= Canteen Owner Routes =================
 ProductRouter.post("/add-product", isAuthorized, isCanteenOwner, createProduct);
 
 ProductRouter.put(

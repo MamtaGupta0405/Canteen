@@ -1,32 +1,48 @@
 import React from "react";
 import { useSelector, useDispatch } from "react-redux";
+import { Link, useNavigate } from "react-router-dom";
 import {
   User,
   Mail,
   Phone,
-  GraduationCap,
+  CalendarDays,
   LogOut,
-  Utensils,
+  KeyRound,
+  ChevronRight,
+  BadgeCheck,
+  ArrowLeft,
 } from "lucide-react";
 
-import { logoutUser } from "../../Store/User/UserSlice";
+import { logoutThunk } from "../../Store/User/UserApi";
 
 export const MyProfile = () => {
   const dispatch = useDispatch();
+  const navigate = useNavigate();
 
   const { user, isAuthorized } = useSelector((state) => state.userReducer);
 
   if (!isAuthorized || !user) {
     return (
       <div className="min-h-[70vh] flex items-center justify-center bg-orange-50 px-4">
-        <div className="bg-white p-8 rounded-3xl shadow-lg text-center max-w-md w-full">
-          <User size={50} className="mx-auto text-orange-500 mb-4" />
+        <div className="bg-white p-8 rounded-3xl shadow-xl border border-orange-100 text-center max-w-md w-full">
+          <div className="w-16 h-16 mx-auto rounded-2xl bg-orange-100 flex items-center justify-center mb-4">
+            <User size={32} className="text-orange-600" />
+          </div>
 
-          <h2 className="text-2xl font-bold text-gray-800">Login Required</h2>
+          <h2 className="text-2xl font-extrabold text-gray-900">
+            Login Required
+          </h2>
 
-          <p className="text-gray-500 mt-2">
+          <p className="text-gray-600 mt-2">
             Please login to view your profile.
           </p>
+
+          <Link
+            to="/login"
+            className="mt-6 flex items-center justify-center w-full bg-orange-500 hover:bg-orange-600 text-white font-bold py-3 rounded-xl transition"
+          >
+            Go to Login
+          </Link>
         </div>
       </div>
     );
@@ -36,182 +52,129 @@ export const MyProfile = () => {
 
   const firstLetter = name?.charAt(0)?.toUpperCase() || "U";
 
+  const memberSince = createdAt
+    ? new Date(createdAt).toLocaleDateString("en-IN", {
+        day: "2-digit",
+        month: "long",
+        year: "numeric",
+      })
+    : "Not available";
+
+  const details = [
+    { icon: User, label: "Full Name", value: name || "Not available" },
+    { icon: Mail, label: "Email Address", value: email || "Not available" },
+    {
+      icon: Phone,
+      label: "Contact Number",
+      value: contactNumber || "Not available",
+    },
+    { icon: CalendarDays, label: "Member Since", value: memberSince },
+  ];
+
   return (
-    <div className="min-h-screen bg-orange-50 py-10 px-4">
-      <div className="max-w-5xl mx-auto">
-        {/* PAGE HEADING */}
-        <div className="mb-8">
-          <p className="text-orange-500 font-bold uppercase tracking-widest text-sm">
-            CampusBite Account
-          </p>
+    <div className="min-h-screen bg-orange-50 py-8 px-4">
+      <div className="max-w-2xl mx-auto">
+        {/* Back Button */}
+        <button
+          type="button"
+          onClick={() => navigate(-1)}
+          className="group inline-flex items-center gap-2 text-gray-700 hover:text-orange-600 font-semibold mb-5 transition"
+        >
+          <span className="w-10 h-10 rounded-full bg-white shadow-md border border-orange-100 flex items-center justify-center group-hover:-translate-x-1 transition-transform">
+            <ArrowLeft size={20} />
+          </span>
+          Back
+        </button>
 
-          <h1 className="text-3xl md:text-4xl font-extrabold text-gray-800 mt-2">
-            My Profile
-          </h1>
+        <div className="bg-white rounded-3xl shadow-xl border border-orange-100 overflow-hidden">
+          {/* Header */}
+          <div className="relative bg-gradient-to-br from-orange-500 to-amber-500 px-6 sm:px-8 py-8 overflow-hidden">
+            <div className="absolute -top-10 -right-10 w-44 h-44 bg-white/10 rounded-full" />
+            <div className="absolute -bottom-14 -left-8 w-36 h-36 bg-white/10 rounded-full" />
 
-          <p className="text-gray-500 mt-2">
-            Manage your personal information and account details.
-          </p>
-        </div>
+            <div className="relative flex flex-col sm:flex-row items-center sm:items-center gap-5 text-center sm:text-left">
+              <div className="w-24 h-24 shrink-0 rounded-3xl bg-white text-orange-600 flex items-center justify-center text-4xl font-extrabold shadow-lg">
+                {firstLetter}
+              </div>
 
-        {/* PROFILE HEADER */}
-        <div className="bg-gradient-to-r from-orange-500 to-amber-400 rounded-3xl p-7 md:p-10 text-white shadow-xl">
-          <div className="flex flex-col md:flex-row items-center gap-6">
-            {/* PROFILE AVATAR */}
-            <div className="w-28 h-28 rounded-full bg-white text-orange-500 flex items-center justify-center text-5xl font-extrabold shadow-lg border-4 border-orange-200">
-              {firstLetter}
-            </div>
+              <div className="min-w-0 flex-1">
+                <h1 className="text-2xl sm:text-3xl font-extrabold text-white break-words">
+                  {name || "User"}
+                </h1>
+                <p className="text-orange-50 text-sm sm:text-base mt-1 break-all">
+                  {email}
+                </p>
 
-            {/* USER INFO */}
-            <div className="text-center md:text-left flex-1">
-              <h2 className="text-3xl font-extrabold">{name || "User"}</h2>
-
-              <p className="text-orange-50 mt-2">{email}</p>
-
-              <div className="flex flex-wrap justify-center md:justify-start gap-3 mt-4">
-                <span className="bg-white/20 px-4 py-2 rounded-full text-sm font-semibold capitalize">
-                  <User size={15} className="inline mr-2" />
+                <span className="inline-flex items-center gap-1.5 mt-3 bg-white text-orange-600 px-3.5 py-1.5 rounded-full text-xs font-bold capitalize">
+                  <BadgeCheck size={15} />
                   {role || "Student"}
                 </span>
               </div>
             </div>
           </div>
-        </div>
 
-        {/* PROFILE DETAILS */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mt-8">
-          {/* PERSONAL INFORMATION */}
-          <div className="md:col-span-2 bg-white rounded-3xl p-6 md:p-8 shadow-md border border-orange-100">
-            <div className="flex items-center gap-3 mb-7">
-              <div className="bg-orange-100 p-3 rounded-xl text-orange-600">
-                <User size={22} />
-              </div>
+          {/* Details */}
+          <div className="p-5 sm:p-8">
+            <h2 className="text-lg font-extrabold text-gray-900 mb-4">
+              Personal Information
+            </h2>
 
-              <div>
-                <h3 className="text-xl font-bold text-gray-800">
-                  Personal Information
-                </h3>
-
-                <p className="text-sm text-gray-400">Your account details</p>
-              </div>
+            <div className="divide-y divide-gray-100 border border-gray-200 rounded-2xl overflow-hidden">
+              {details.map(({ icon: Icon, label, value }) => (
+                <div
+                  key={label}
+                  className="flex items-center gap-4 p-4 bg-white"
+                >
+                  <div className="w-11 h-11 shrink-0 rounded-xl bg-orange-100 text-orange-600 flex items-center justify-center">
+                    <Icon size={20} />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-xs text-gray-500 font-semibold uppercase tracking-wide">
+                      {label}
+                    </p>
+                    <p className="text-base text-gray-900 font-bold mt-0.5 break-all">
+                      {value}
+                    </p>
+                  </div>
+                </div>
+              ))}
             </div>
 
-            <div className="space-y-5">
-              {/* NAME */}
-              <div className="flex items-center gap-4 p-4 rounded-2xl bg-orange-50">
-                <div className="bg-white p-3 rounded-xl text-orange-500">
-                  <User size={20} />
+            {/* Actions */}
+            <div className="mt-6 space-y-3">
+              <Link
+                to="/changePassword"
+                className="group flex items-center gap-4 p-4 rounded-2xl border border-gray-200 hover:border-orange-300 hover:bg-orange-50 transition"
+              >
+                <div className="w-11 h-11 rounded-xl bg-orange-100 text-orange-600 flex items-center justify-center">
+                  <KeyRound size={20} />
                 </div>
-
-                <div>
-                  <p className="text-xs text-gray-400 font-semibold uppercase">
-                    Full Name
-                  </p>
-
-                  <p className="text-gray-800 font-bold mt-1">
-                    {name || "Not available"}
-                  </p>
-                </div>
-              </div>
-
-              {/* EMAIL */}
-              <div className="flex items-center gap-4 p-4 rounded-2xl bg-orange-50">
-                <div className="bg-white p-3 rounded-xl text-orange-500">
-                  <Mail size={20} />
-                </div>
-
-                <div className="min-w-0">
-                  <p className="text-xs text-gray-400 font-semibold uppercase">
-                    Email Address
-                  </p>
-
-                  <p className="text-gray-800 font-bold mt-1 break-all">
-                    {email || "Not available"}
+                <div className="flex-1">
+                  <p className="font-bold text-gray-900">Change Password</p>
+                  <p className="text-sm text-gray-500">
+                    Keep your account secure
                   </p>
                 </div>
-              </div>
+                <ChevronRight
+                  size={20}
+                  className="text-gray-400 group-hover:text-orange-500 transition"
+                />
+              </Link>
 
-              {/* CONTACT */}
-              <div className="flex items-center gap-4 p-4 rounded-2xl bg-orange-50">
-                <div className="bg-white p-3 rounded-xl text-orange-500">
-                  <Phone size={20} />
-                </div>
-
-                <div>
-                  <p className="text-xs text-gray-400 font-semibold uppercase">
-                    Contact Number
-                  </p>
-
-                  <p className="text-gray-800 font-bold mt-1">
-                    {contactNumber || "Not available"}
-                  </p>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* ACCOUNT INFORMATION */}
-          <div className="bg-white rounded-3xl p-6 shadow-md border border-orange-100">
-            <div className="flex items-center gap-3 mb-6">
-              <div className="bg-orange-100 p-3 rounded-xl text-orange-600">
-                <GraduationCap size={22} />
-              </div>
-
-              <h3 className="text-lg font-bold text-gray-800">
-                Account Information
-              </h3>
-            </div>
-
-            <div className="space-y-5">
-              <div>
-                <p className="text-sm text-gray-400">Account Role</p>
-
-                <p className="font-bold text-gray-800 capitalize mt-1">
-                  {role || "Student"}
-                </p>
-              </div>
-
-              <div className="border-t border-gray-100 pt-4">
-                <p className="text-sm text-gray-400">Member Since</p>
-
-                <p className="font-bold text-gray-800 mt-1">
-                  {createdAt
-                    ? new Date(createdAt).toLocaleDateString("en-IN", {
-                        day: "2-digit",
-                        month: "long",
-                        year: "numeric",
-                      })
-                    : "Not available"}
-                </p>
-              </div>
+              <button
+                onClick={() => dispatch(logoutThunk())}
+                className="w-full flex items-center justify-center gap-2 bg-red-50 hover:bg-red-500 text-red-600 hover:text-white border border-red-200 font-bold py-3.5 rounded-2xl transition"
+              >
+                <LogOut size={18} />
+                Logout
+              </button>
             </div>
           </div>
         </div>
 
-        {/* BOTTOM BANNER */}
-        <div className="mt-8 bg-gray-900 rounded-3xl p-7 text-white flex flex-col md:flex-row items-center justify-between gap-5">
-          <div className="flex items-center gap-4">
-            <div className="bg-orange-500 p-4 rounded-2xl">
-              <Utensils size={28} />
-            </div>
-
-            <div>
-              <h3 className="text-xl font-bold">Welcome to CampusBite!</h3>
-
-              <p className="text-gray-400 text-sm mt-1">
-                Enjoy delicious food from your college canteen.
-              </p>
-            </div>
-          </div>
-
-          <button
-            onClick={() => dispatch(logoutUser())}
-            className="flex items-center gap-2 bg-red-500 hover:bg-red-600 px-6 py-3 rounded-xl font-bold transition"
-          >
-            <LogOut size={18} />
-            Logout
-          </button>
-        </div>
+        <p className="text-center text-gray-500 text-xs mt-6">
+          © {new Date().getFullYear()} CampusBite. All rights reserved.
+        </p>
       </div>
     </div>
   );

@@ -1,34 +1,33 @@
-
 import nodemailer from "nodemailer";
 import dotenv from "dotenv";
 
 dotenv.config();
 
 const transporter = nodemailer.createTransport({
-    service: "gmail",
-    auth: {
-        user: process.env.EMAIL_USER,
-        pass: process.env.EMAIL_PASS
-    }
+  host: "smtp-relay.brevo.com",
+  port: 587,
+  secure: false,
+  auth: {
+    user: process.env.BREVO_SMTP_LOGIN,
+    pass: process.env.BREVO_SMTP_KEY,
+  },
 });
 
-// Email send function
-const sendEmail = async (to, subject, text) => {
-    try {
-        const info = await transporter.sendMail({
-            from: process.env.EMAIL_USER,
-            to: to,
-            subject: subject,
-            text: text
-        });
-
-        
-        return true;
-
-    } catch (error) {
-        console.log("Email sending error:", error);
-        return false;
-    }
+// html optional hai, text fallback ke liye rakha hai
+const sendEmail = async (to, subject, text, html) => {
+  try {
+    await transporter.sendMail({
+      from: `"CampusBite" <${process.env.SENDER_EMAIL}>`,
+      to,
+      subject,
+      text,
+      html,
+    });
+    return true;
+  } catch (error) {
+    console.log("Email sending error:", error);
+    return false;
+  }
 };
 
 export default sendEmail;

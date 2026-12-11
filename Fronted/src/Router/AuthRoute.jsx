@@ -9,6 +9,7 @@ import { ChangePassword } from "../Component/Auth/ChangePassword";
 import { Home } from "../Component/Home";
 import { MyProfile } from "../Component/Auth/MyProfile";
 import { Like } from "../Component/Like/Like";
+import { Search } from "../Component/Search/Search";
 
 const Authrouter = [
   { path: "/", element: <Home /> },
@@ -43,6 +44,9 @@ const Authrouter = [
   {
     path:"/favorites",
     element:<Like/>
+  },{
+    path:"/search",
+    element:<Search/>
   }
 ];
 

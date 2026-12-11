@@ -1,180 +1,161 @@
-
 import React, { useRef } from "react";
 import { useSelector } from "react-redux";
-import {
-    Utensils,
-    ChevronLeft,
-    ChevronRight
-} from "lucide-react";
+import { Utensils, ChevronLeft, ChevronRight } from "lucide-react";
 
 import { HeroProductCard } from "./HeroProductCard";
 
 export const Meals = () => {
+  const { products } = useSelector((state) => state.ProductReducer);
 
-    const { products } = useSelector(
-        (state) => state.ProductReducer
-    );
+  const sliderRef = useRef(null);
 
-    const sliderRef = useRef(null);
-    const isDragging = useRef(false);
-    const startX = useRef(0);
-    const scrollStart = useRef(0);
+  const isDragging = useRef(false);
+  const startX = useRef(0);
+  const scrollStart = useRef(0);
 
-    // Filter Meals Products
-    const meals = products?.filter(
-        (product) => product.category === "Meals"
-    ) || [];
+  // FILTER MEALS PRODUCTS
+  const meals =
+    products?.filter((product) => product.category === "Meals") || [];
 
-    // Slide Left
-    const slideLeft = () => {
-        sliderRef.current?.scrollBy({
-            left: -350,
-            behavior: "smooth"
-        });
-    };
+  // SLIDE ONE CARD LEFT
+  const slideLeft = () => {
+    const slider = sliderRef.current;
+    if (!slider) return;
 
-    // Slide Right
-    const slideRight = () => {
-        sliderRef.current?.scrollBy({
-            left: 350,
-            behavior: "smooth"
-        });
-    };
+    const card = slider.firstElementChild;
+    if (!card) return;
 
-    // Mouse Drag Start
-    const handleMouseDown = (e) => {
-        if (e.button !== 0) return;
+    const gap = 20;
 
-        isDragging.current = true;
-        startX.current = e.pageX;
-        scrollStart.current = sliderRef.current.scrollLeft;
-    };
+    slider.scrollBy({
+      left: -(card.getBoundingClientRect().width + gap),
+      behavior: "smooth",
+    });
+  };
 
-    // Mouse Drag Move
-    const handleMouseMove = (e) => {
-        if (!isDragging.current) return;
+  // SLIDE ONE CARD RIGHT
+  const slideRight = () => {
+    const slider = sliderRef.current;
+    if (!slider) return;
 
-        e.preventDefault();
+    const card = slider.firstElementChild;
+    if (!card) return;
 
-        const distance = e.pageX - startX.current;
+    const gap = 20;
 
-        sliderRef.current.scrollLeft =
-            scrollStart.current - distance;
-    };
+    slider.scrollBy({
+      left: card.getBoundingClientRect().width + gap,
+      behavior: "smooth",
+    });
+  };
 
-    // Mouse Drag End
-    const handleMouseUp = () => {
-        isDragging.current = false;
-    };
+  // MOUSE DRAG START
+  const handleMouseDown = (e) => {
+    if (e.button !== 0) return;
 
-    return (
-        <section className="py-8">
+    isDragging.current = true;
+    startX.current = e.pageX;
+    scrollStart.current = sliderRef.current.scrollLeft;
+  };
 
-            {/* Heading */}
-            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-7">
+  // MOUSE DRAG MOVE
+  const handleMouseMove = (e) => {
+    if (!isDragging.current) return;
 
-                <div>
-                    <div className="flex items-center gap-3">
+    e.preventDefault();
 
-                        <div className="bg-orange-100 p-3 rounded-2xl">
-                            <Utensils
-                                size={28}
-                                className="text-orange-500"
-                            />
-                        </div>
+    const distance = e.pageX - startX.current;
 
-                        <h2 className="text-2xl md:text-3xl font-extrabold text-gray-800">
-                            Delicious Meals
-                        </h2>
+    sliderRef.current.scrollLeft = scrollStart.current - distance;
+  };
 
-                    </div>
+  // MOUSE DRAG STOP
+  const handleMouseUp = () => {
+    isDragging.current = false;
+  };
 
-                    <p className="text-gray-500 mt-3">
-                        Enjoy fresh and tasty meals every day! 🍛
-                    </p>
-                </div>
-
-                <span className="bg-orange-100 text-orange-600 px-5 py-2 rounded-full font-semibold text-sm">
-                    {meals.length} Items
-                </span>
-
+  return (
+    <section className="w-full min-w-0 py-5">
+      {/* HEADING */}
+      <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-4 mb-7">
+        <div>
+          <div className="flex items-center gap-3">
+            <div className="bg-orange-100 p-3 rounded-2xl">
+              <Utensils size={28} className="text-orange-500" />
             </div>
 
-            {/* Products Slider */}
-            {meals.length > 0 ? (
+            <h2 className="text-2xl md:text-3xl font-extrabold text-gray-800">
+              Delicious Meals
+            </h2>
+          </div>
 
-                <div className="flex items-center gap-3 w-full">
+          <p className="text-gray-500 mt-3">
+            Enjoy fresh and tasty meals every day! 🍛
+          </p>
+        </div>
 
-                    {/* Left Arrow */}
-                    <button
-                        type="button"
-                        onClick={slideLeft}
-                        className="shrink-0 w-12 h-12 flex items-center justify-center rounded-full bg-white text-orange-600 shadow-md hover:bg-orange-500 hover:text-white transition-all duration-300"
-                    >
-                        <ChevronLeft size={27} />
-                    </button>
+        {/* ITEMS COUNT */}
+        <span className="bg-orange-100 text-orange-600 px-5 py-2 rounded-full font-semibold text-sm w-fit">
+          {meals.length} Items
+        </span>
+      </div>
 
-                    {/* Slider */}
-                    <div
-                        ref={sliderRef}
-                        className="flex-1 min-w-0 flex flex-nowrap items-stretch gap-7 overflow-x-auto overflow-y-hidden pb-5 cursor-grab active:cursor-grabbing select-none"
-                        style={{
-                            scrollbarWidth: "none",
-                            msOverflowStyle: "none"
-                        }}
-                        onMouseDown={handleMouseDown}
-                        onMouseMove={handleMouseMove}
-                        onMouseUp={handleMouseUp}
-                        onMouseLeave={handleMouseUp}
-                    >
+      {/* PRODUCTS SLIDER */}
+      {meals.length > 0 ? (
+        <div className="relative w-full min-w-0">
+          {/* LEFT ARROW */}
+          <button
+            type="button"
+            onClick={slideLeft}
+            className="absolute -left-6 top-1/2 -translate-y-1/2 z-20 w-11 h-11 flex items-center justify-center rounded-full bg-white text-orange-600 shadow-lg border border-orange-100 hover:bg-orange-500 hover:text-white transition-all duration-300"
+          >
+            <ChevronLeft size={25} />
+          </button>
 
-                        {meals.map((product) => (
+          {/* PRODUCT CONTAINER */}
+          <div
+            ref={sliderRef}
+            className="w-full min-w-0 flex flex-nowrap items-stretch gap-5 overflow-x-auto overflow-y-hidden pb-5 snap-x snap-mandatory cursor-grab active:cursor-grabbing select-none"
+            style={{
+              scrollbarWidth: "none",
+              msOverflowStyle: "none",
+            }}
+            onMouseDown={handleMouseDown}
+            onMouseMove={handleMouseMove}
+            onMouseUp={handleMouseUp}
+            onMouseLeave={handleMouseUp}
+          >
+            {meals.map((product) => (
+              <div
+                key={product._id}
+                className="shrink-0 snap-start w-full sm:w-[calc((100%-20px)/2)] lg:w-[calc((100%-40px)/3)] xl:w-[calc((100%-60px)/4)]"
+              >
+                <HeroProductCard product={product} />
+              </div>
+            ))}
+          </div>
 
-                            <div
-                                key={product._id}
-                                className="flex-shrink-0 w-[85%] sm:w-[47%] lg:w-[31%] xl:w-[23%]"
-                            >
-                                <HeroProductCard
-                                    product={product}
-                                />
-                            </div>
+          {/* RIGHT ARROW */}
+          <button
+            type="button"
+            onClick={slideRight}
+            className="absolute -right-6 top-1/2 -translate-y-1/2 z-20 w-11 h-11 flex items-center justify-center rounded-full bg-white text-orange-600 shadow-lg border border-orange-100 hover:bg-orange-500 hover:text-white transition-all duration-300"
+          >
+            <ChevronRight size={25} />
+          </button>
+        </div>
+      ) : (
+        /* EMPTY STATE */
+        <div className="bg-white border border-orange-100 rounded-3xl py-14 text-center shadow-sm">
+          <div className="text-6xl mb-4">🍛</div>
 
-                        ))}
+          <h3 className="text-xl font-bold text-gray-800">
+            No Meals Available
+          </h3>
 
-                    </div>
-
-                    {/* Right Arrow */}
-                    <button
-                        type="button"
-                        onClick={slideRight}
-                        className="shrink-0 w-12 h-12 flex items-center justify-center rounded-full bg-white text-orange-600 shadow-md hover:bg-orange-500 hover:text-white transition-all duration-300"
-                    >
-                        <ChevronRight size={27} />
-                    </button>
-
-                </div>
-
-            ) : (
-
-                /* Empty State */
-                <div className="bg-white border border-orange-100 rounded-3xl py-14 text-center shadow-sm">
-
-                    <div className="text-6xl mb-4">
-                        🍛
-                    </div>
-
-                    <h3 className="text-xl font-bold text-gray-800">
-                        No Meals Available
-                    </h3>
-
-                    <p className="text-gray-500 mt-2">
-                        Delicious meals are coming soon!
-                    </p>
-
-                </div>
-
-            )}
-
-        </section>
-    );
+          <p className="text-gray-500 mt-2">Delicious meals are coming soon!</p>
+        </div>
+      )}
+    </section>
+  );
 };
