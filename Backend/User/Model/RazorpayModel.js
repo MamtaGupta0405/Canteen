@@ -53,8 +53,6 @@ const RazorpaySchema = new mongoose.Schema(
     razorpayPaymentId: {
       type: String,
       default: null,
-      unique: true,
-      sparse: true,
     },
 
     razorpaySignature: {
@@ -79,6 +77,18 @@ const RazorpaySchema = new mongoose.Schema(
     },
   },
   { timestamps: true },
+);
+
+// Only actual string payment IDs must be unique.
+// Multiple null values are allowed.
+RazorpaySchema.index(
+  { razorpayPaymentId: 1 },
+  {
+    unique: true,
+    partialFilterExpression: {
+      razorpayPaymentId: { $type: "string" },
+    },
+  },
 );
 
 const RazorpayModel = mongoose.model("Razorpay", RazorpaySchema);

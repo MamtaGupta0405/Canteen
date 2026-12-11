@@ -10,6 +10,7 @@ import CartRouter from "./AddToCard/Route/AddToCardRoute.js";
 import RazorPayRouter from "./User/Route/RazorPayRoute.js";
 import BookingRouter from "./User/Route/BookingRoute.js";
 import ManageOrderRouter from "./Canteen/ManageOrder/ManageOrderRoute/ManageOrderRoute.js";
+import DashboardRouter from "./Canteen/DashBoard/Route/CanteenDashBoardRoute.js";
 
 const app = express();
 app.use(cookieParser());
@@ -31,6 +32,7 @@ app.use("/",CartRouter)
 app.use("/",RazorPayRouter)
 app.use("/",BookingRouter)
 app.use("/",ManageOrderRouter)
+app.use("/",DashboardRouter)
 const port = process.env.PORT || 3000; //agar env load nhi hu tau
 
 connectdb().then(()=>{

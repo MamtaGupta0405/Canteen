@@ -1,53 +1,175 @@
-import React, { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import React, { useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { ShoppingCart, Zap, ArrowLeft } from "lucide-react";
+import { ShoppingCart, Zap, ArrowLeft, Heart } from "lucide-react";
 import toast from "react-hot-toast";
+
+import { toggleProductLikeThunk } from "../../Store/Product/ProductApi";
+
+import {
+  createRazorpayOrderThunk,
+  verifyRazorpayPaymentThunk,
+} from "../../Store/RazorPay/RazorPayApi";
 
 import { addToCartThunk } from "../../Store/AddToCard/CartApi";
 
 export const HeroProductCard = ({ product }) => {
-  const navigate = useNavigate();
   const dispatch = useDispatch();
 
-  const [showDetails, setShowDetails] = useState(false);
+  const { likedProducts } = useSelector((state) => state.ProductReducer);
 
   const { cart } = useSelector((state) => state.CardReducer);
-  // console.log(cart);
-  
 
+  const { isAuthorized } = useSelector((state) => state.userReducer);
 
-  // Check Product Already Exists In Cart
+  const [showDetails, setShowDetails] = useState(false);
+  const [buying, setBuying] = useState(false);
+  const [adding, setAdding] = useState(false);
+  const [liking, setLiking] = useState(false);
+
+  // CHECK PRODUCT ALREADY LIKED
+  const isLiked = likedProducts?.some((item) => item._id === product._id);
+
+  // CHECK PRODUCT ALREADY EXISTS IN CART
   const isAlreadyAdded = cart?.some((item) => {
     const cartProductId = item.productId?._id || item.productId;
 
     return cartProductId?.toString() === product._id?.toString();
   });
 
-  // Add To Cart
+  // LIKE / UNLIKE PRODUCT
+  const handleLike = async (e) => {
+    e.stopPropagation();
+
+    if (!isAuthorized) {
+      toast.error("Please login to like products");
+      return;
+    }
+
+    try {
+      setLiking(true);
+
+      const result = await dispatch(
+        toggleProductLikeThunk(product._id),
+      ).unwrap();
+
+      toast.success(result.message);
+    } catch (error) {
+      toast.error(
+        typeof error === "string"
+          ? error
+          : error?.message || "Unable to like product",
+      );
+    } finally {
+      setLiking(false);
+    }
+  };
+
+  // ADD TO CART
   const handleAddToCart = async () => {
     try {
+      setAdding(true);
+
       await dispatch(addToCartThunk(product._id)).unwrap();
 
       toast.success("Product added to cart successfully!");
     } catch (error) {
       toast.error(
-        typeof error === "string" ? error : "Failed to add product to cart!"
+        typeof error === "string"
+          ? error
+          : error?.message || "Failed to add product to cart!",
       );
-
-      console.log("Add to cart error:", error);
+    } finally {
+      setAdding(false);
     }
   };
 
-  // Buy Now
-  const handleBuyNow = () => {
-    navigate(`/product/${product._id}`);
+  // BUY NOW - RAZORPAY
+  const handleBuyNow = async () => {
+    try {
+      setBuying(true);
+
+      const order = await dispatch(
+        createRazorpayOrderThunk(product._id),
+      ).unwrap();
+
+      if (!window.Razorpay) {
+        toast.error("Razorpay SDK not loaded. Please refresh page.");
+        setBuying(false);
+        return;
+      }
+
+      const options = {
+        key: order.key,
+        amount: order.amount,
+        currency: order.currency,
+        name: "CampusBite",
+        description: `Payment for ${product.productName}`,
+        order_id: order.orderId,
+
+        handler: async function (response) {
+          try {
+            const result = await dispatch(
+              verifyRazorpayPaymentThunk({
+                razorpay_order_id: response.razorpay_order_id,
+                razorpay_payment_id: response.razorpay_payment_id,
+                razorpay_signature: response.razorpay_signature,
+              }),
+            ).unwrap();
+
+            const token = result.booking?.bookingToken;
+
+            if (token) {
+              toast.success(`Order booked successfully! Token: ${token}`, {
+                duration: 6000,
+              });
+            } else {
+              toast.success("Order booked successfully!");
+            }
+          } catch (error) {
+            toast.error(
+              typeof error === "string"
+                ? error
+                : error?.message || "Payment verification failed",
+            );
+          } finally {
+            setBuying(false);
+          }
+        },
+
+        modal: {
+          ondismiss: function () {
+            setBuying(false);
+          },
+        },
+
+        theme: {
+          color: "#F97316",
+        },
+      };
+
+      const razorpay = new window.Razorpay(options);
+
+      razorpay.on("payment.failed", function (response) {
+        toast.error(response.error?.description || "Payment failed");
+
+        setBuying(false);
+      });
+
+      razorpay.open();
+    } catch (error) {
+      toast.error(
+        typeof error === "string"
+          ? error
+          : error?.message || "Unable to create Razorpay order",
+      );
+
+      setBuying(false);
+    }
   };
 
   return (
     <div className="group bg-white rounded-3xl overflow-hidden shadow-md border border-orange-100 hover:shadow-xl transition-all duration-300">
-
-      {/* Product Image */}
+      {/* PRODUCT IMAGE */}
       <div
         onClick={() => setShowDetails(!showDetails)}
         className="relative overflow-hidden bg-orange-50 cursor-pointer"
@@ -58,11 +180,27 @@ export const HeroProductCard = ({ product }) => {
           className="w-full h-52 object-cover transition-transform duration-500 group-hover:scale-105"
         />
 
+        {/* SPECIAL BADGE */}
         {product.isFeatured && (
           <span className="absolute top-4 left-4 bg-orange-500 text-white text-xs font-bold px-4 py-2 rounded-full">
             ⭐ Special
           </span>
         )}
+
+        {/* LIKE BUTTON */}
+        <button
+          onClick={handleLike}
+          disabled={liking}
+          className="absolute top-4 right-4 w-11 h-11 rounded-full bg-white shadow-lg flex items-center justify-center hover:scale-110 transition-all disabled:opacity-60"
+          title={isLiked ? "Unlike product" : "Like product"}
+        >
+          <Heart
+            size={22}
+            className={`transition-all ${
+              isLiked ? "fill-red-500 text-red-500" : "text-gray-500"
+            }`}
+          />
+        </button>
 
         {!showDetails && (
           <span className="absolute bottom-3 right-3 bg-white text-orange-600 text-xs font-bold px-3 py-2 rounded-full shadow">
@@ -71,7 +209,7 @@ export const HeroProductCard = ({ product }) => {
         )}
       </div>
 
-      {/* Product Name & Price */}
+      {/* PRODUCT DETAILS */}
       <div className="p-5">
         <h3 className="text-lg font-extrabold text-gray-800 truncate">
           {product.productName}
@@ -89,7 +227,7 @@ export const HeroProductCard = ({ product }) => {
           )}
         </div>
 
-        {/* Full Details */}
+        {/* FULL DETAILS */}
         {showDetails && (
           <div className="mt-4 border-t border-orange-100 pt-4">
             <p className="text-sm text-gray-500 leading-relaxed">
@@ -105,35 +243,48 @@ export const HeroProductCard = ({ product }) => {
               {product.stock}
             </p>
 
-            {/* Buttons */}
+            {/* BUTTONS */}
             <div className="flex gap-3 mt-5">
-
-              {/* Add To Cart */}
+              {/* ADD TO CART */}
               <button
                 onClick={handleAddToCart}
-                disabled={product.stock <= 0 || isAlreadyAdded}
+                disabled={product.stock <= 0 || isAlreadyAdded || adding}
                 className={`flex-1 flex items-center justify-center gap-2 py-3 rounded-xl font-bold transition disabled:opacity-50 disabled:cursor-not-allowed ${
                   isAlreadyAdded
                     ? "bg-green-100 text-green-700"
                     : "bg-orange-100 text-orange-600 hover:bg-orange-200"
                 }`}
               >
-                <ShoppingCart size={18} />
+                {adding ? (
+                  <span className="loading loading-spinner loading-xs"></span>
+                ) : (
+                  <ShoppingCart size={18} />
+                )}
 
-                {isAlreadyAdded ? "Already Added" : "Add Cart"}
+                {isAlreadyAdded
+                  ? "Already Added"
+                  : adding
+                    ? "Adding..."
+                    : "Add Cart"}
               </button>
 
-              {/* Buy Now */}
+              {/* BUY NOW */}
               <button
                 onClick={handleBuyNow}
-                disabled={product.stock <= 0}
+                disabled={product.stock <= 0 || buying}
                 className="flex-1 flex items-center justify-center gap-2 bg-orange-500 text-white py-3 rounded-xl font-bold hover:bg-orange-600 transition disabled:opacity-50"
               >
-                <Zap size={18} />
-                Buy Now
+                {buying ? (
+                  <span className="loading loading-spinner loading-xs"></span>
+                ) : (
+                  <Zap size={18} />
+                )}
+
+                {buying ? "Processing..." : "Buy Now"}
               </button>
             </div>
 
+            {/* HIDE DETAILS */}
             <button
               onClick={() => setShowDetails(false)}
               className="flex items-center justify-center gap-2 w-full mt-4 text-orange-600 font-semibold text-sm hover:text-orange-700"

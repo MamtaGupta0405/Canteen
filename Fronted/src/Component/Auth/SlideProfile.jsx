@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { useNavigate } from "react-router-dom";
 import { logoutThunk } from "../../Store/User/UserApi";
+
 import {
   UserRound,
   ChevronDown,
@@ -26,7 +27,7 @@ export const SlideProfile = () => {
 
   const [open, setOpen] = useState(false);
   const navigate = useNavigate();
-  const dispatch=useDispatch()
+  const dispatch = useDispatch();
 
   if (!isAuthorized || !user) return null;
 
@@ -40,12 +41,12 @@ export const SlideProfile = () => {
       menus: [
         { name: "My Profile", icon: UserRound, path: "/profile" },
         { name: "My Orders", icon: ShoppingBag, path: "/orders" },
-       {
-          name:"MyCart",icon:ShoppingCart,path:"/MyCart"
+        {
+          name: "MyCart",
+          icon: ShoppingCart,
+          path: "/MyCart",
         },
         { name: "Favorites", icon: Heart, path: "/favorites" },
-        
-         { name: "Order History", icon: History, path: "/order-history" },
       ],
     },
 
@@ -56,7 +57,6 @@ export const SlideProfile = () => {
         { name: "My Profile", icon: UserRound, path: "/profile" },
         { name: "Order Food", icon: Coffee, path: "/food" },
         { name: "My Orders", icon: ShoppingBag, path: "/orders" },
-        { name: "Order History", icon: History, path: "/order-history" },
       ],
     },
 
@@ -67,7 +67,7 @@ export const SlideProfile = () => {
         { name: "My Profile", icon: UserRound, path: "/profile" },
         { name: "Manage Food", icon: Utensils, path: "/manage-food" },
         { name: "Manage Orders", icon: ClipboardList, path: "/manage-orders" },
-        { name: "Inventory", icon: Package, path: "/inventory" },
+        { name: "DashBoard", icon: LayoutDashboard, path: "/DashBoard" },
       ],
     },
 
@@ -111,9 +111,8 @@ export const SlideProfile = () => {
 
   const handleLogout = () => {
     // Yahan logoutThunk dispatch karna
-    dispatch(logoutThunk())
+    dispatch(logoutThunk());
     setOpen(false);
-
   };
 
   return (

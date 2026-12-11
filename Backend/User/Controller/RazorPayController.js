@@ -5,7 +5,7 @@ import razorpayInstance from "../../config/razorpay.js";
 
 import BookingModel from "../Model/BookingModel.js";
 import AddToCardModel from "../../AddToCard/Model/AddToCardModel.js";
-
+import ProductModel from "../../ProductManagement/Model/ProductModel.js";
 // Generate random 4 digit booking token
 const generateBookingToken = () => {
   return Math.floor(1000 + Math.random() * 9000).toString();
@@ -31,40 +31,60 @@ const generateUniqueBookingToken = async () => {
 export const createRazorpayOrder = async (req, res) => {
   try {
     const userId = req.id;
+    const { productId } = req.body;
 
-    // Get user cart
-    const cart = await AddToCardModel.find({
-      userId,
-    }).populate("productId");
+    let products = [];
 
-    if (!cart || cart.length === 0) {
-      return res.status(400).json({
-        success: false,
-        message: "Your cart is empty",
+    if (productId) {
+      // BUY NOW: Directly fetch selected product
+      const product = await ProductModel.findById(productId);
+
+      if (!product || product.isAvailable === false) {
+        return res.status(404).json({
+          success: false,
+          message: "Product not available",
+        });
+      }
+
+      products = [
+        {
+          productId: product._id,
+          productName: product.productName,
+          price: product.price,
+          quantity: 1,
+          subtotal: product.price,
+        },
+      ];
+    } else {
+      // NORMAL CART CHECKOUT
+      const cart = await AddToCardModel.find({
+        userId,
+      }).populate("productId");
+
+      if (!cart || cart.length === 0) {
+        return res.status(400).json({
+          success: false,
+          message: "Your cart is empty",
+        });
+      }
+
+      products = cart.map((item) => {
+        const product = item.productId;
+
+        if (!product || product.isAvailable === false) {
+          throw new Error("One or more products are unavailable");
+        }
+
+        return {
+          productId: product._id,
+          productName: product.productName,
+          price: product.price,
+          quantity: item.quantity,
+          subtotal: product.price * item.quantity,
+        };
       });
     }
 
-    // Prepare product snapshot
-    const products = cart.map((item) => {
-      const product = item.productId;
-
-      if (!product || product.isAvailable === false) {
-        throw new Error("One or more products are unavailable");
-      }
-
-      const price = product.price;
-      const quantity = item.quantity;
-
-      return {
-        productId: product._id,
-        productName: product.productName,
-        price,
-        quantity,
-        subtotal: price * quantity,
-      };
-    });
-
-    // Calculate total amount
     const totalAmount = products.reduce(
       (total, item) => total + item.subtotal,
       0,
@@ -79,14 +99,12 @@ export const createRazorpayOrder = async (req, res) => {
       });
     }
 
-    // Create Razorpay order
     const razorpayOrder = await razorpayInstance.orders.create({
       amount,
       currency: "INR",
       receipt: `CB${Date.now()}`,
     });
 
-    // Save payment record
     const payment = await RazorpayModel.create({
       userId,
       products,
@@ -99,13 +117,10 @@ export const createRazorpayOrder = async (req, res) => {
     return res.status(201).json({
       success: true,
       message: "Razorpay order created successfully",
-
       key: process.env.RAZORPAY_KEY_ID,
-
       orderId: razorpayOrder.id,
       amount: razorpayOrder.amount,
       currency: razorpayOrder.currency,
-
       paymentId: payment._id,
     });
   } catch (error) {
@@ -113,7 +128,7 @@ export const createRazorpayOrder = async (req, res) => {
 
     return res.status(500).json({
       success: false,
-      message: error.message || "Unable to create payment order",
+      message: error.message,
     });
   }
 };

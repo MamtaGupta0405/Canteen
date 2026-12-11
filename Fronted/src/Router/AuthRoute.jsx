@@ -1,4 +1,3 @@
-
 import { createBrowserRouter } from "react-router-dom";
 
 import { Register } from "../Component/Auth/Register";
@@ -8,35 +7,43 @@ import { ForgotPassword } from "../Component/Auth/ForgotPassword";
 import { ResetPassword } from "../Component/Auth/ResetPassword";
 import { ChangePassword } from "../Component/Auth/ChangePassword";
 import { Home } from "../Component/Home";
+import { MyProfile } from "../Component/Auth/MyProfile";
+import { Like } from "../Component/Like/Like";
 
 const Authrouter = [
-     {path:"/",
-            element:<Home/>
-        },
-    {
-        path: "/register",
-        element: <Register />
-    },
-    {
-        path: "/login",
-        element: <Login />
-    },
-    {
-        path: "/otpVerify",
-        element: <OtpVerify />
-    },
-    {
-        path: "/forgotPassword",
-        element: <ForgotPassword />
-    },
-    {
-        path: "/resetPassword",
-        element: <ResetPassword />
-    },
-    {
-        path: "/changePassword",
-        element: <ChangePassword />
-    }
+  { path: "/", element: <Home /> },
+  {
+    path: "/register",
+    element: <Register />,
+  },
+  {
+    path: "/login",
+    element: <Login />,
+  },
+  {
+    path: "/otpVerify",
+    element: <OtpVerify />,
+  },
+  {
+    path: "/forgotPassword",
+    element: <ForgotPassword />,
+  },
+  {
+    path: "/resetPassword",
+    element: <ResetPassword />,
+  },
+  {
+    path: "/changePassword",
+    element: <ChangePassword />,
+  },
+  {
+    path:"/profile",
+    element:<MyProfile/>
+  },
+  {
+    path:"/favorites",
+    element:<Like/>
+  }
 ];
 
 export default Authrouter;

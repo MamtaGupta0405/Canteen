@@ -175,3 +175,91 @@ export const deleteProduct = async (req, res) => {
     });
   }
 };
+// LIKE / UNLIKE PRODUCT
+export const toggleProductLike = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const userId = req.id;
+
+    // Check product
+    const product = await ProductModel.findById(id);
+
+    if (!product) {
+      return res.status(404).json({
+        success: false,
+        message: "Product not found",
+      });
+    }
+
+    // Check already liked
+    const alreadyLiked = product.likes.some(
+      (likeUserId) => likeUserId.toString() === userId.toString(),
+    );
+
+    let updatedProduct;
+    let message;
+
+    if (alreadyLiked) {
+      // UNLIKE
+      updatedProduct = await ProductModel.findByIdAndUpdate(
+        id,
+        {
+          $pull: {
+            likes: userId,
+          },
+        },
+        { new: true },
+      );
+
+      message = "Product unliked successfully";
+    } else {
+      // LIKE
+      updatedProduct = await ProductModel.findByIdAndUpdate(
+        id,
+        {
+          $addToSet: {
+            likes: userId,
+          },
+        },
+        { new: true },
+      );
+
+      message = "Product liked successfully";
+    }
+
+    return res.status(200).json({
+      success: true,
+      message,
+      isLiked: !alreadyLiked,
+      totalLikes: updatedProduct.likes.length,
+      product: updatedProduct,
+    });
+  } catch (error) {
+    return res.status(500).json({
+      success: false,
+      message: error.message,
+    });
+  }
+};
+// GET ALL LIKED PRODUCTS
+export const getLikedProducts = async (req, res) => {
+  try {
+    const userId = req.id;
+
+    const products = await ProductModel.find({
+      likes: userId,
+    }).sort({ createdAt: -1 });
+
+    return res.status(200).json({
+      success: true,
+      message: "Liked products fetched successfully",
+      totalLikedProducts: products.length,
+      products,
+    });
+  } catch (error) {
+    return res.status(500).json({
+      success: false,
+      message: error.message,
+    });
+  }
+};
