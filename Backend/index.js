@@ -16,7 +16,7 @@ const app = express();
 app.use(cookieParser());
 app.use(
   cors({
-    origin: "http://localhost:5173",
+    origin: ["http://localhost:5173", "https://canteen-fronteds.vercel.app"],
     credentials: true,
   }),
 );
@@ -26,18 +26,17 @@ app.get("/", (req, res) => {
   res.send("hello");
 });
 //  API
-app.use('/',UserRouter)
-app.use("/",ProductRouter)
-app.use("/",CartRouter)
-app.use("/",RazorPayRouter)
-app.use("/",BookingRouter)
-app.use("/",ManageOrderRouter)
-app.use("/",DashboardRouter)
+app.use("/", UserRouter);
+app.use("/", ProductRouter);
+app.use("/", CartRouter);
+app.use("/", RazorPayRouter);
+app.use("/", BookingRouter);
+app.use("/", ManageOrderRouter);
+app.use("/", DashboardRouter);
 const port = process.env.PORT || 3000; //agar env load nhi hu tau
 
-connectdb().then(()=>{
+connectdb().then(() => {
   app.listen(5000, () => {
-  console.log(`server running: ${port}`);
+    console.log(`server running: ${port}`);
+  });
 });
-
-})
