@@ -16,7 +16,11 @@ const app = express();
 app.use(cookieParser());
 app.use(
   cors({
-    origin: ["http://localhost:5173", "https://canteen-fronteds.vercel.app"],
+    origin: [
+      "http://localhost:5173",
+      "https://canteen-fronted.vercel.app",
+      "https://canteen-fronteds.vercel.app",
+    ],
     credentials: true,
   }),
 );
