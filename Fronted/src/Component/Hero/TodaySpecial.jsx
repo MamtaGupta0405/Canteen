@@ -12,7 +12,10 @@ export const TodaySpecial = () => {
   const trackRef = useRef(null);
   const groupRef = useRef(null);
 
+  const isHovering = useRef(false);
+  const isPressed = useRef(false);
   const isDragging = useRef(false);
+  const didDrag = useRef(false);
   const startX = useRef(0);
   const startOffset = useRef(0);
   const offsetRef = useRef(0);
@@ -132,7 +135,8 @@ export const TodaySpecial = () => {
 
       previousTime = time;
 
-      if (!isDragging.current) {
+      // hover ya press par slider ruk jayega
+      if (!isHovering.current && !isPressed.current) {
         const group = groupRef.current;
 
         if (group && group.offsetWidth > 0) {
@@ -152,32 +156,61 @@ export const TodaySpecial = () => {
     };
   }, [specialProducts]);
 
+  // MOUSE HOVER
+  const handlePointerEnter = (e) => {
+    if (e.pointerType === "mouse") isHovering.current = true;
+  };
+
+  const handlePointerLeave = (e) => {
+    if (e.pointerType === "mouse") isHovering.current = false;
+    if (!isDragging.current) isPressed.current = false;
+  };
+
   // MOUSE / TOUCH DRAG START
   const handlePointerDown = (e) => {
     if (e.pointerType === "mouse" && e.button !== 0) {
       return;
     }
 
-    isDragging.current = true;
+    isPressed.current = true;
+    isDragging.current = false;
+    didDrag.current = false;
 
     startX.current = e.clientX;
     startOffset.current = offsetRef.current;
-
-    e.currentTarget.setPointerCapture(e.pointerId);
   };
 
   // DRAG MOVE
   const handlePointerMove = (e) => {
-    if (!isDragging.current) return;
+    if (!isPressed.current) return;
 
     const distance = e.clientX - startX.current;
+
+    if (!isDragging.current) {
+      // 6px se kam movement = click, drag nahi
+      if (Math.abs(distance) < 6) return;
+
+      isDragging.current = true;
+      didDrag.current = true;
+      e.currentTarget.setPointerCapture(e.pointerId);
+    }
 
     applyOffset(startOffset.current - distance);
   };
 
   // DRAG STOP
   const handlePointerUp = () => {
+    isPressed.current = false;
     isDragging.current = false;
+  };
+
+  // drag ke baad galti se click na ho
+  const handleClickCapture = (e) => {
+    if (didDrag.current) {
+      e.preventDefault();
+      e.stopPropagation();
+      didDrag.current = false;
+    }
   };
 
   return (
@@ -262,10 +295,13 @@ export const TodaySpecial = () => {
           <div
             ref={sliderRef}
             className="today-special-slider cursor-grab active:cursor-grabbing"
+            onPointerEnter={handlePointerEnter}
+            onPointerLeave={handlePointerLeave}
             onPointerDown={handlePointerDown}
             onPointerMove={handlePointerMove}
             onPointerUp={handlePointerUp}
             onPointerCancel={handlePointerUp}
+            onClickCapture={handleClickCapture}
             onDragStart={(e) => e.preventDefault()}
           >
             <div ref={trackRef} className="today-special-track">
