@@ -11,6 +11,7 @@ export const Navbar = () => {
   const location = useLocation();
 
   const [search, setSearch] = useState("");
+  const [scrolled, setScrolled] = useState(false);
 
   const { cart } = useSelector((state) => state.CardReducer);
   const { isAuthorized } = useSelector((state) => state.userReducer);
@@ -32,6 +33,14 @@ export const Navbar = () => {
     }
   }, [location.pathname, location.search]);
 
+  // Scroll par navbar ka look thoda change hota hai
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 8);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
   const cartCount = isAuthorized ? cart?.length || 0 : 0;
 
   // Enter ya Search button / icon click -> /search?q=...
@@ -48,15 +57,15 @@ export const Navbar = () => {
   const renderSearchForm = (className = "") => (
     <form
       onSubmit={handleSearch}
-      className={`flex items-center bg-gray-100 rounded-full pl-4 pr-1.5 py-1.5 border border-transparent transition focus-within:bg-white focus-within:border-orange-500 focus-within:ring-4 focus-within:ring-orange-100 ${className}`}
+      className={`group flex items-center bg-white rounded-xl pl-4 pr-1.5 py-1.5 border border-gray-200 shadow-sm transition-all duration-200 hover:border-gray-300 focus-within:border-orange-500 focus-within:ring-4 focus-within:ring-orange-500/10 ${className}`}
     >
       {/* Search icon pe click karne par bhi search hoga */}
       <button
         type="submit"
         aria-label="Search"
-        className="shrink-0 text-gray-400 hover:text-orange-500 transition"
+        className="shrink-0 text-gray-400 group-focus-within:text-orange-500 transition-colors"
       >
-        <Search size={19} />
+        <Search size={18} />
       </button>
 
       <input
@@ -64,23 +73,23 @@ export const Navbar = () => {
         placeholder="Search food, snacks, drinks..."
         value={search}
         onChange={(e) => setSearch(e.target.value)}
-        className="w-full bg-transparent outline-none px-3 text-sm text-gray-800 placeholder:text-gray-400"
+        className="w-full bg-transparent outline-none px-3 py-1 text-sm text-gray-800 placeholder:text-gray-400"
       />
 
       {search && (
         <button
           type="button"
           onClick={() => setSearch("")}
-          className="p-1 text-gray-400 hover:text-gray-600 transition"
+          className="p-1.5 rounded-md text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition"
           aria-label="Clear search"
         >
-          <X size={16} />
+          <X size={15} />
         </button>
       )}
 
       <button
         type="submit"
-        className="bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white px-5 py-2 rounded-full text-sm font-bold shadow-md shadow-orange-200 transition ml-1"
+        className="bg-orange-500 hover:bg-orange-600 active:scale-95 text-white px-5 py-2 rounded-lg text-sm font-semibold transition-all ml-1"
       >
         Search
       </button>
@@ -88,20 +97,29 @@ export const Navbar = () => {
   );
 
   return (
-    <nav className="w-full bg-white/90 backdrop-blur-md border-b border-gray-100 shadow-sm sticky top-0 z-50">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex items-center justify-between gap-4 sm:gap-6">
+    <nav
+      className={`w-full sticky top-0 z-50 backdrop-blur-xl transition-all duration-300 ${
+        scrolled
+          ? "bg-white/95 shadow-[0_8px_30px_rgba(0,0,0,0.06)]"
+          : "bg-white/80"
+      }`}
+    >
+      {/* Top accent line */}
+      <div className="h-[3px] w-full bg-gradient-to-r from-orange-500 via-amber-400 to-orange-500" />
+
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex items-center justify-between gap-4 sm:gap-8">
         {/* Logo */}
-        <Link to="/" className="flex items-center gap-3 shrink-0">
-          <div className="w-11 h-11 bg-gradient-to-br from-orange-500 to-amber-500 rounded-2xl flex items-center justify-center shadow-md shadow-orange-200">
-            <Utensils size={22} className="text-white" />
+        <Link to="/" className="group flex items-center gap-3 shrink-0">
+          <div className="w-11 h-11 bg-gradient-to-br from-orange-500 to-amber-500 rounded-xl flex items-center justify-center shadow-md shadow-orange-500/30 transition-transform duration-300 group-hover:scale-105">
+            <Utensils size={21} className="text-white" />
           </div>
 
-          <div className="leading-tight">
-            <h1 className="text-xl sm:text-2xl font-extrabold text-gray-900">
+          <div className="leading-none">
+            <h1 className="text-xl sm:text-[22px] font-extrabold tracking-tight text-gray-900">
               Campus<span className="text-orange-500">Bite</span>
             </h1>
 
-            <p className="hidden sm:block text-[11px] text-gray-500 font-medium">
+            <p className="hidden sm:block mt-1 text-[11px] text-gray-500 font-medium">
               Fresh Food, Happy Campus!
             </p>
           </div>
@@ -116,12 +134,12 @@ export const Navbar = () => {
           <Link
             to="/MyCart"
             aria-label="My Cart"
-            className="relative w-11 h-11 rounded-full bg-gray-100 hover:bg-orange-50 text-gray-700 hover:text-orange-600 flex items-center justify-center transition"
+            className="relative w-11 h-11 rounded-xl bg-white border border-gray-200 shadow-sm hover:border-orange-300 hover:bg-orange-50 text-gray-700 hover:text-orange-600 flex items-center justify-center transition-all duration-200"
           >
-            <ShoppingCart size={22} />
+            <ShoppingCart size={20} />
 
             {cartCount > 0 && (
-              <span className="absolute -top-1 -right-1 min-w-[20px] h-5 px-1 rounded-full bg-orange-500 text-white text-[11px] font-extrabold flex items-center justify-center border-2 border-white">
+              <span className="absolute -top-2 -right-2 min-w-[20px] h-5 px-1.5 rounded-full bg-orange-500 text-white text-[11px] font-bold flex items-center justify-center ring-2 ring-white">
                 {cartCount > 99 ? "99+" : cartCount}
               </span>
             )}
@@ -134,6 +152,9 @@ export const Navbar = () => {
 
       {/* Search Bar (mobile) */}
       <div className="md:hidden px-4 pb-3">{renderSearchForm()}</div>
+
+      {/* Bottom soft border */}
+      <div className="h-px w-full bg-gradient-to-r from-transparent via-gray-200 to-transparent" />
     </nav>
   );
 };
