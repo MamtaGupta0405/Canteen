@@ -4,7 +4,6 @@ import {
   ShoppingCart,
   Zap,
   Heart,
-  Tag,
   CheckCircle2,
   LoaderCircle,
 } from "lucide-react";
@@ -19,30 +18,35 @@ import {
 
 import { addToCartThunk } from "../../Store/AddToCard/CartApi";
 
+const getErrorMessage = (error, fallback) =>
+  typeof error === "string" ? error : error?.message || fallback;
+
 export const HeroProductCard = ({ product }) => {
   const dispatch = useDispatch();
 
   const { likedProducts } = useSelector((state) => state.ProductReducer);
-
   const { cart } = useSelector((state) => state.CardReducer);
-
   const { isAuthorized } = useSelector((state) => state.userReducer);
 
   const [buying, setBuying] = useState(false);
   const [adding, setAdding] = useState(false);
   const [liking, setLiking] = useState(false);
 
-  // CHECK PRODUCT ALREADY LIKED
   const isLiked = likedProducts?.some((item) => item._id === product._id);
 
-  // CHECK PRODUCT ALREADY EXISTS IN CART
   const isAlreadyAdded = cart?.some((item) => {
     const cartProductId = item.productId?._id || item.productId;
-
     return cartProductId?.toString() === product._id?.toString();
   });
 
-  // LIKE / UNLIKE PRODUCT
+  const isSoldOut = product.stock <= 0;
+
+  const oldPrice = Number(product.discountPrice);
+  const price = Number(product.price);
+  const discount =
+    oldPrice > price ? Math.round(((oldPrice - price) / oldPrice) * 100) : 0;
+
+  // LIKE / UNLIKE
   const handleLike = async (e) => {
     e.stopPropagation();
 
@@ -55,18 +59,12 @@ export const HeroProductCard = ({ product }) => {
 
     try {
       setLiking(true);
-
       const result = await dispatch(
         toggleProductLikeThunk(product._id),
       ).unwrap();
-
       toast.success(result.message);
     } catch (error) {
-      toast.error(
-        typeof error === "string"
-          ? error
-          : error?.message || "Unable to like product",
-      );
+      toast.error(getErrorMessage(error, "Unable to like product"));
     } finally {
       setLiking(false);
     }
@@ -83,16 +81,10 @@ export const HeroProductCard = ({ product }) => {
 
     try {
       setAdding(true);
-
       await dispatch(addToCartThunk(product._id)).unwrap();
-
       toast.success("Product added to cart successfully!");
     } catch (error) {
-      toast.error(
-        typeof error === "string"
-          ? error
-          : error?.message || "Failed to add product to cart!",
-      );
+      toast.error(getErrorMessage(error, "Failed to add product to cart!"));
     } finally {
       setAdding(false);
     }
@@ -130,31 +122,17 @@ export const HeroProductCard = ({ product }) => {
 
         handler: async function (response) {
           try {
-            const result = await dispatch(
+            await dispatch(
               verifyRazorpayPaymentThunk({
                 razorpay_order_id: response.razorpay_order_id,
-
                 razorpay_payment_id: response.razorpay_payment_id,
-
                 razorpay_signature: response.razorpay_signature,
               }),
             ).unwrap();
 
-            const token = result.booking?.bookingToken;
-
-            if (token) {
-              toast.success(`Order booked successfully! Token: ${token}`, {
-                duration: 6000,
-              });
-            } else {
-              toast.success("Order booked successfully!");
-            }
+            toast.success("Order booked successfully!");
           } catch (error) {
-            toast.error(
-              typeof error === "string"
-                ? error
-                : error?.message || "Payment verification failed",
-            );
+            toast.error(getErrorMessage(error, "Payment verification failed"));
           } finally {
             setBuying(false);
           }
@@ -166,152 +144,136 @@ export const HeroProductCard = ({ product }) => {
           },
         },
 
-        theme: {
-          color: "#F97316",
-        },
+        theme: { color: "#F97316" },
       };
 
       const razorpay = new window.Razorpay(options);
 
       razorpay.on("payment.failed", function (response) {
         toast.error(response.error?.description || "Payment failed");
-
         setBuying(false);
       });
 
       razorpay.open();
     } catch (error) {
-      toast.error(
-        typeof error === "string"
-          ? error
-          : error?.message || "Unable to create Razorpay order",
-      );
-
+      toast.error(getErrorMessage(error, "Unable to create Razorpay order"));
       setBuying(false);
     }
   };
 
   return (
-    <div className="group w-full h-full bg-white rounded-3xl overflow-hidden border border-orange-100 shadow-md hover:shadow-xl transition-shadow duration-300">
-      {/* PRODUCT IMAGE */}
-      <div className="relative h-52 overflow-hidden bg-orange-50">
+    <div className="group relative w-full h-full flex flex-col rounded-[28px] bg-white p-2.5 border border-orange-100 shadow-md shadow-orange-100/50 transition duration-300 hover:-translate-y-2 hover:shadow-2xl hover:shadow-orange-200/70 motion-reduce:transform-none">
+      {/* IMAGE */}
+      <div className="relative h-52 overflow-hidden rounded-[22px] bg-orange-50">
         <img
           src={product.image}
           alt={product.productName}
-          className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
+          loading="lazy"
+          className={`w-full h-full object-cover transition-transform duration-700 group-hover:scale-110 ${
+            isSoldOut ? "grayscale" : ""
+          }`}
         />
+        <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent" />
 
-        {/* SPECIAL BADGE */}
-        {product.isFeatured && (
-          <span className="absolute top-4 left-4 bg-orange-500 text-white text-xs font-bold px-4 py-2 rounded-full shadow-lg">
-            ⭐ Special
-          </span>
-        )}
-
-        {/* LIKE BUTTON */}
-        <button
-          type="button"
-          onClick={handleLike}
-          disabled={liking}
-          className="absolute top-4 right-4 w-11 h-11 rounded-full bg-white/95 backdrop-blur-sm shadow-lg flex items-center justify-center hover:scale-110 transition-transform duration-300 disabled:opacity-60"
-          title={isLiked ? "Unlike product" : "Like product"}
-        >
-          {liking ? (
-            <LoaderCircle size={21} className="animate-spin text-orange-500" />
-          ) : (
-            <Heart
-              size={22}
-              className={
-                isLiked ? "fill-red-500 text-red-500" : "text-gray-500"
-              }
-            />
+        <div className="absolute top-3 left-3 flex flex-col items-start gap-2">
+          {product.isFeatured && (
+            <span className="rounded-full bg-gradient-to-r from-orange-500 to-rose-500 px-3 py-1.5 text-xs font-bold text-white shadow-lg">
+              ⭐ Special
+            </span>
           )}
-        </button>
-      </div>
-
-      {/* PRODUCT CONTENT */}
-      <div className="p-5">
-        {/* PRODUCT NAME */}
-        <h3 className="text-xl font-extrabold text-gray-800 line-clamp-1">
-          {product.productName}
-        </h3>
-
-        {/* PRICE */}
-        <div className="flex items-center gap-3 mt-3">
-          <span className="text-2xl font-extrabold text-orange-600">
-            ₹{product.price}
-          </span>
-
-          {product.discountPrice && (
-            <span className="text-sm text-gray-400 line-through">
-              ₹{product.discountPrice}
+          {discount > 0 && (
+            <span className="rounded-full bg-green-600 px-3 py-1.5 text-xs font-bold text-white shadow-lg">
+              {discount}% OFF
             </span>
           )}
         </div>
 
-        {/* DESCRIPTION */}
-        <p className="text-sm text-gray-500 leading-relaxed mt-3 line-clamp-2 min-h-[40px]">
+        <button
+          type="button"
+          onClick={handleLike}
+          disabled={liking}
+          aria-label={isLiked ? "Unlike product" : "Like product"}
+          aria-pressed={Boolean(isLiked)}
+          className="absolute top-3 right-3 w-10 h-10 grid place-items-center rounded-full bg-white/95 shadow-lg transition hover:scale-110 active:scale-75 disabled:opacity-60"
+        >
+          {liking ? (
+            <LoaderCircle size={19} className="animate-spin text-orange-500" />
+          ) : (
+            <Heart
+              size={20}
+              className={
+                isLiked ? "fill-red-500 text-red-500" : "text-gray-600"
+              }
+            />
+          )}
+        </button>
+
+        <span className="absolute bottom-3 left-3 rounded-full bg-white/90 px-3 py-1 text-xs font-bold text-gray-700">
+          {product.category}
+        </span>
+
+        {isSoldOut && (
+          <span className="absolute inset-0 grid place-items-center bg-black/40 text-lg font-extrabold uppercase tracking-widest text-white">
+            Sold out
+          </span>
+        )}
+      </div>
+
+      {/* CONTENT */}
+      <div className="flex flex-1 flex-col px-2.5 pt-4 pb-2">
+        <div className="flex items-start justify-between gap-3">
+          <h3 className="min-w-0 text-lg font-extrabold text-gray-900 line-clamp-1 transition-colors group-hover:text-orange-600">
+            {product.productName}
+          </h3>
+
+          <div className="shrink-0 text-right leading-tight">
+            <p className="text-xl font-extrabold text-orange-600">
+              ₹{product.price}
+            </p>
+            {discount > 0 && (
+              <p className="text-xs text-gray-400 line-through">₹{oldPrice}</p>
+            )}
+          </div>
+        </div>
+
+        <p className="mt-2 min-h-[40px] text-sm leading-relaxed text-gray-500 line-clamp-2">
           {product.description || "Fresh and delicious food prepared for you."}
         </p>
 
-        {/* CATEGORY ONLY */}
-        <div className="flex items-center gap-2 mt-4 py-3 border-y border-orange-100 text-sm text-gray-600">
-          <Tag size={16} className="text-orange-500 shrink-0" />
-
-          <span>{product.category}</span>
-        </div>
-
-        {/* ACTION BUTTONS */}
-        <div className="flex gap-3 mt-5">
-          {/* ADD TO CART */}
+        {/* BUTTONS */}
+        <div className="mt-auto pt-4 flex gap-2.5">
           <button
             type="button"
             onClick={handleAddToCart}
-            disabled={product.stock <= 0 || isAlreadyAdded || adding}
-            className={`flex-1 min-w-0 flex items-center justify-center gap-2 py-3.5 rounded-xl font-bold text-sm transition-all duration-300 active:scale-95 disabled:cursor-not-allowed ${
+            disabled={isSoldOut || isAlreadyAdded || adding}
+            className={`flex-1 min-w-0 flex items-center justify-center gap-2 rounded-2xl border-2 py-3 text-sm font-bold transition active:scale-95 disabled:cursor-not-allowed ${
               isAlreadyAdded
-                ? "bg-green-100 text-green-700 border border-green-200"
-                : adding
-                  ? "bg-orange-400 text-white cursor-wait"
-                  : "bg-orange-100 text-orange-600 hover:bg-orange-200"
+                ? "border-green-200 bg-green-50 text-green-700"
+                : "border-orange-200 text-orange-600 hover:border-orange-500 hover:bg-orange-50 disabled:opacity-50"
             }`}
           >
             {adding ? (
-              <>
-                <LoaderCircle size={19} className="animate-spin shrink-0" />
-                <span>Adding...</span>
-              </>
+              <LoaderCircle size={18} className="animate-spin" />
             ) : isAlreadyAdded ? (
-              <>
-                <CheckCircle2 size={19} className="shrink-0" />
-                <span>Added</span>
-              </>
+              <CheckCircle2 size={18} />
             ) : (
-              <>
-                <ShoppingCart size={19} className="shrink-0" />
-                <span>Add Cart</span>
-              </>
+              <ShoppingCart size={18} />
             )}
+            {adding ? "Adding..." : isAlreadyAdded ? "Added" : "Add"}
           </button>
 
-          {/* BUY NOW */}
           <button
             type="button"
             onClick={handleBuyNow}
-            disabled={product.stock <= 0 || buying}
-            className="flex-1 min-w-0 flex items-center justify-center gap-2 bg-orange-500 text-white py-3.5 rounded-xl font-bold text-sm hover:bg-orange-600 transition-all duration-300 active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
+            disabled={isSoldOut || buying}
+            className="flex-[1.4] min-w-0 flex items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-orange-500 to-rose-500 py-3 text-sm font-bold text-white shadow-lg shadow-orange-300/50 transition hover:brightness-110 active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {buying ? (
-              <>
-                <LoaderCircle size={19} className="animate-spin shrink-0" />
-                <span>Processing...</span>
-              </>
+              <LoaderCircle size={18} className="animate-spin" />
             ) : (
-              <>
-                <Zap size={19} className="shrink-0" />
-                <span>Buy Now</span>
-              </>
+              <Zap size={18} />
             )}
+            {buying ? "Processing..." : "Buy Now"}
           </button>
         </div>
       </div>

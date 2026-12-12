@@ -1,131 +1,532 @@
-import React, { useEffect } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
+import { Link } from "react-router-dom";
 import { getMyBookingsThunk } from "../../../Store/Booking/BookingApi";
 import { OrdersCard } from "./OrdersCard";
-import { ShoppingBag, PackageCheck, Clock, RefreshCw } from "lucide-react";
+import {
+  ShoppingBag,
+  PackageCheck,
+  Clock,
+  RefreshCw,
+  Utensils,
+  ArrowRight,
+  AlertTriangle,
+} from "lucide-react";
+
+// Background mein upar uthte hue food emojis
+const PARTICLES = [
+  { e: "🍔", left: "6%", dur: "18s", delay: "0s", size: "2rem" },
+  { e: "🍟", left: "20%", dur: "22s", delay: "-7s", size: "1.6rem" },
+  { e: "☕", left: "36%", dur: "19s", delay: "-3s", size: "1.8rem" },
+  { e: "🍕", left: "52%", dur: "24s", delay: "-11s", size: "1.9rem" },
+  { e: "🍩", left: "68%", dur: "20s", delay: "-8s", size: "1.7rem" },
+  { e: "🥪", left: "82%", dur: "23s", delay: "-2s", size: "1.7rem" },
+  { e: "🍰", left: "93%", dur: "21s", delay: "-13s", size: "1.8rem" },
+];
+
+// Numbers 0 se upar tak count hote hain
+const useCountUp = (target, duration = 900) => {
+  const [value, setValue] = useState(0);
+
+  useEffect(() => {
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
+      setValue(target);
+      return;
+    }
+
+    let raf;
+    const start = performance.now();
+
+    const tick = (now) => {
+      const p = Math.min((now - start) / duration, 1);
+      const eased = 1 - Math.pow(1 - p, 3);
+      setValue(Math.round(target * eased));
+      if (p < 1) raf = requestAnimationFrame(tick);
+    };
+
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [target, duration]);
+
+  return value;
+};
+
+const StatCard = ({ icon: Icon, label, value, tint, delay }) => {
+  const shown = useCountUp(value);
+
+  return (
+    <div
+      className="od-up group relative overflow-hidden rounded-3xl border border-orange-100 bg-white/90 p-6 shadow-xl shadow-orange-900/5 backdrop-blur transition-all duration-300 hover:-translate-y-1.5 hover:shadow-2xl hover:shadow-orange-500/15"
+      style={{ "--d": `${delay}ms` }}
+    >
+      <div
+        className={`absolute -right-6 -top-6 h-24 w-24 rounded-full opacity-20 blur-2xl transition-transform duration-500 group-hover:scale-150 ${tint.glow}`}
+      />
+      <div
+        className={`relative mb-4 grid h-12 w-12 place-items-center rounded-2xl text-white shadow-lg transition-transform duration-300 group-hover:rotate-12 group-hover:scale-110 ${tint.icon}`}
+      >
+        <Icon size={22} />
+      </div>
+      <p className="relative text-sm font-semibold text-[#8a6a52]">{label}</p>
+      <h2 className="od-display relative mt-1 text-4xl font-extrabold text-[#2b1608]">
+        {shown}
+      </h2>
+    </div>
+  );
+};
+
+const tints = {
+  orange: {
+    icon: "bg-gradient-to-br from-orange-500 to-amber-500 shadow-orange-500/30",
+    glow: "bg-orange-400",
+  },
+  sky: {
+    icon: "bg-gradient-to-br from-sky-500 to-blue-500 shadow-sky-500/30",
+    glow: "bg-sky-400",
+  },
+  green: {
+    icon: "bg-gradient-to-br from-green-500 to-emerald-500 shadow-green-500/30",
+    glow: "bg-green-400",
+  },
+};
+
+const SkeletonCard = () => (
+  <div className="overflow-hidden rounded-3xl border border-orange-100 bg-white p-6 shadow-sm">
+    <div className="flex items-center justify-between">
+      <div className="space-y-3">
+        <div className="od-skel h-5 w-32 rounded-full" />
+        <div className="od-skel h-4 w-44 rounded-full" />
+      </div>
+      <div className="od-skel h-9 w-24 rounded-xl" />
+    </div>
+    <div className="mt-6 flex items-center gap-4">
+      <div className="od-skel h-20 w-20 rounded-2xl" />
+      <div className="flex-1 space-y-3">
+        <div className="od-skel h-4 w-2/3 rounded-full" />
+        <div className="od-skel h-3 w-1/3 rounded-full" />
+      </div>
+    </div>
+  </div>
+);
 
 export const Orders = () => {
   const dispatch = useDispatch();
+  const [filter, setFilter] = useState("all");
 
   const { bookings, loading, error } = useSelector(
     (state) => state.BookingReducer,
   );
-  console.log(bookings);
-  
 
   useEffect(() => {
     dispatch(getMyBookingsThunk());
   }, [dispatch]);
 
-  const totalOrders = bookings?.length || 0;
+  const list = bookings || [];
 
-  const completedOrders =
-    bookings?.filter((item) => item.bookingStatus === "completed").length || 0;
+  const totalOrders = list.length;
 
-  const activeOrders =
-    bookings?.filter((item) =>
-      ["confirmed", "preparing", "ready"].includes(item.bookingStatus),
-    ).length || 0;
+  const completedOrders = list.filter(
+    (item) => item.bookingStatus === "completed",
+  ).length;
+
+  const activeOrders = list.filter((item) =>
+    ["confirmed", "preparing", "ready"].includes(item.bookingStatus),
+  ).length;
+
+  const cancelledOrders = list.filter(
+    (item) => item.bookingStatus === "cancelled",
+  ).length;
+
+  const filtered = useMemo(() => {
+    if (filter === "active")
+      return list.filter((i) =>
+        ["confirmed", "preparing", "ready"].includes(i.bookingStatus),
+      );
+    if (filter === "completed")
+      return list.filter((i) => i.bookingStatus === "completed");
+    if (filter === "cancelled")
+      return list.filter((i) => i.bookingStatus === "cancelled");
+    return list;
+  }, [list, filter]);
+
+  const tabs = [
+    { key: "all", label: "All", count: totalOrders },
+    { key: "active", label: "Active", count: activeOrders },
+    { key: "completed", label: "Completed", count: completedOrders },
+    { key: "cancelled", label: "Cancelled", count: cancelledOrders },
+  ];
 
   return (
-    <div className="min-h-screen bg-gray-50 px-4 py-8 sm:px-8 lg:px-12">
-      {/* Header */}
-      <div className="mb-8 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-        <div>
-          <p className="mb-2 text-sm font-bold uppercase tracking-widest text-orange-500">
-            CampusBite
-          </p>
+    <div className="od-body relative min-h-screen overflow-hidden bg-[#fffaf5] text-[#2b1608]">
+      <style>{`
+        @import url('https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap');
 
-          <h1 className="text-3xl font-extrabold text-gray-900 sm:text-4xl">
-            My Orders
-          </h1>
+        .od-body { font-family: 'Plus Jakarta Sans', system-ui, sans-serif; }
+        .od-display { font-family: 'Bricolage Grotesque', 'Plus Jakarta Sans', system-ui, sans-serif; }
 
-          <p className="mt-2 text-gray-500">
-            Track your orders and view your previous purchases.
-          </p>
-        </div>
+        /* ---------- Entrances ---------- */
+        .od-up { opacity: 0; animation: odUp .8s cubic-bezier(.2,.7,.2,1) forwards; animation-delay: var(--d, 0ms); }
+        @keyframes odUp { from { opacity: 0; transform: translateY(28px); } to { opacity: 1; transform: none; } }
 
-        <button
-          onClick={() => dispatch(getMyBookingsThunk())}
-          disabled={loading}
-          className="flex items-center justify-center gap-2 rounded-xl border bg-white px-5 py-3 font-semibold text-gray-700 shadow-sm hover:border-orange-400 hover:text-orange-500"
-        >
-          <RefreshCw size={17} className={loading ? "animate-spin" : ""} />
-          Refresh Orders
-        </button>
+        .od-pop { opacity: 0; animation: odPop .7s cubic-bezier(.3,1.3,.5,1) forwards; animation-delay: var(--d, 0ms); }
+        @keyframes odPop { from { opacity: 0; transform: scale(.9) translateY(20px); } to { opacity: 1; transform: none; } }
+
+        /* ---------- Gradient text ---------- */
+        .od-gradient-text {
+          background: linear-gradient(90deg, #ea580c, #f59e0b, #e11d48, #ea580c);
+          background-size: 250% 100%;
+          -webkit-background-clip: text;
+          background-clip: text;
+          color: transparent;
+          animation: odGradient 5s linear infinite;
+        }
+        @keyframes odGradient { to { background-position: 250% 0; } }
+
+        /* ---------- Blobs ---------- */
+        .od-blob { animation: odBlob 14s ease-in-out infinite; }
+        @keyframes odBlob {
+          0%, 100% { transform: translate(0,0) scale(1); }
+          33% { transform: translate(40px,-30px) scale(1.12); }
+          66% { transform: translate(-30px,26px) scale(.92); }
+        }
+
+        /* ---------- Rising emojis ---------- */
+        .od-rise {
+          position: absolute; bottom: -3rem; opacity: 0;
+          animation: odRise var(--dur, 18s) linear infinite;
+          animation-delay: var(--delay, 0s);
+          filter: drop-shadow(0 6px 8px rgba(120,53,15,.18));
+        }
+        @keyframes odRise {
+          0%   { transform: translateY(0) rotate(0deg); opacity: 0; }
+          10%  { opacity: .45; }
+          90%  { opacity: .45; }
+          100% { transform: translateY(-110vh) rotate(360deg); opacity: 0; }
+        }
+
+        /* ---------- Float / bounce ---------- */
+        .od-float { animation: odFloat 4.5s ease-in-out infinite; }
+        .od-float-2 { animation: odFloat 6s ease-in-out infinite reverse; }
+        @keyframes odFloat { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-12px); } }
+
+        /* ---------- Live dot ---------- */
+        .od-live { animation: odLive 1.8s ease-out infinite; }
+        @keyframes odLive {
+          0% { box-shadow: 0 0 0 0 rgba(249,115,22,.55); }
+          70%, 100% { box-shadow: 0 0 0 10px rgba(249,115,22,0); }
+        }
+
+        /* ---------- Shimmer skeleton ---------- */
+        .od-skel {
+          background: linear-gradient(90deg, #ffedd5 25%, #fff7ed 50%, #ffedd5 75%);
+          background-size: 200% 100%;
+          animation: odSkel 1.4s linear infinite;
+        }
+        @keyframes odSkel { to { background-position: -200% 0; } }
+
+        /* ---------- Button shine ---------- */
+        .od-shine { position: relative; overflow: hidden; }
+        .od-shine::after {
+          content: ""; position: absolute; top: 0; left: -75%;
+          width: 50%; height: 100%;
+          background: linear-gradient(120deg, transparent, rgba(255,255,255,.6), transparent);
+          transform: skewX(-20deg);
+          animation: odShine 3s ease-in-out infinite;
+        }
+        .od-shine:disabled::after { display: none; }
+        @keyframes odShine { 0% { left: -75%; } 55%, 100% { left: 130%; } }
+
+        /* ---------- Dots ---------- */
+        .od-dots {
+          background-image: radial-gradient(rgba(234,88,12,.2) 1.2px, transparent 1.2px);
+          background-size: 22px 22px;
+          animation: odDots 30s linear infinite;
+        }
+        @keyframes odDots { to { background-position: 220px 220px; } }
+
+        /* ---------- Card-only animations (OrdersCard uses these) ---------- */
+        .od-fill { width: 0; animation: odFill 1.1s cubic-bezier(.3,.8,.3,1) .4s forwards; }
+        @keyframes odFill { to { width: var(--w, 0%); } }
+
+        .od-ping { animation: odPing 1.8s ease-out infinite; }
+        @keyframes odPing { 0% { transform: scale(1); opacity: .55; } 100% { transform: scale(1.9); opacity: 0; } }
+
+        .od-glow { animation: odGlow 2.2s ease-out infinite; }
+        @keyframes odGlow {
+          0% { box-shadow: 0 0 0 0 rgba(34,197,94,.4); }
+          70%, 100% { box-shadow: 0 0 0 12px rgba(34,197,94,0); }
+        }
+
+        .od-ring { animation: odRing 1.6s ease-in-out infinite; transform-origin: top center; }
+        @keyframes odRing {
+          0%, 100% { transform: rotate(0); }
+          20% { transform: rotate(14deg); }
+          40% { transform: rotate(-12deg); }
+          60% { transform: rotate(8deg); }
+          80% { transform: rotate(-4deg); }
+        }
+
+        .od-check { animation: odCheck .4s cubic-bezier(.3,1.6,.5,1) both; }
+        @keyframes odCheck { from { opacity: 0; transform: scale(.5); } to { opacity: 1; transform: none; } }
+
+        .od-expand { animation: odExpand .4s cubic-bezier(.2,.7,.2,1) both; }
+        @keyframes odExpand { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: none; } }
+
+        :focus-visible { outline: 3px solid #f97316; outline-offset: 3px; border-radius: 10px; }
+
+        @media (prefers-reduced-motion: reduce) {
+          .od-up, .od-pop, .od-check, .od-expand { opacity: 1; animation: none; transform: none; }
+          .od-fill { animation: none; width: var(--w, 0%); }
+          .od-gradient-text, .od-blob, .od-float, .od-float-2, .od-live, .od-skel,
+          .od-shine::after, .od-dots, .od-ping, .od-glow, .od-ring { animation: none; }
+          .od-rise { display: none; }
+        }
+      `}</style>
+
+      {/* ============ Background decor ============ */}
+      <div className="od-dots pointer-events-none absolute inset-0 opacity-70 [mask-image:radial-gradient(ellipse_at_top,black,transparent_70%)]" />
+      <div className="od-blob pointer-events-none absolute -top-24 -left-24 h-[26rem] w-[26rem] rounded-full bg-orange-300/40 blur-3xl" />
+      <div
+        className="od-blob pointer-events-none absolute top-1/3 -right-24 h-[24rem] w-[24rem] rounded-full bg-amber-300/40 blur-3xl"
+        style={{ animationDelay: "-5s" }}
+      />
+      <div
+        className="od-blob pointer-events-none absolute -bottom-32 left-1/3 h-[22rem] w-[22rem] rounded-full bg-rose-300/30 blur-3xl"
+        style={{ animationDelay: "-9s" }}
+      />
+
+      <div className="pointer-events-none absolute inset-0" aria-hidden="true">
+        {PARTICLES.map((p) => (
+          <span
+            key={p.e}
+            className="od-rise"
+            style={{
+              left: p.left,
+              fontSize: p.size,
+              "--dur": p.dur,
+              "--delay": p.delay,
+            }}
+          >
+            {p.e}
+          </span>
+        ))}
       </div>
 
-      {/* Statistics */}
-      <div className="mb-10 grid grid-cols-1 gap-5 sm:grid-cols-3">
-        <div className="rounded-2xl border bg-white p-6 shadow-sm">
-          <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-orange-100 text-orange-600">
-            <ShoppingBag size={23} />
+      <div className="relative z-10 mx-auto max-w-5xl px-4 py-8 sm:px-6 lg:px-8 lg:py-12">
+        {/* ============ Header ============ */}
+        <div className="mb-10 flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
+          <div>
+            <div
+              className="od-up mb-4 flex items-center gap-3"
+              style={{ "--d": "0ms" }}
+            >
+              <div className="od-float grid h-11 w-11 place-items-center rounded-2xl bg-gradient-to-br from-orange-500 to-amber-500 shadow-lg shadow-orange-500/30">
+                <Utensils size={22} className="text-white" />
+              </div>
+              <span className="od-display text-xl font-extrabold tracking-tight">
+                Campus<span className="text-orange-500">Bite</span>
+              </span>
+            </div>
+
+            <h1
+              className="od-up od-display text-4xl font-extrabold leading-[1.05] tracking-tight sm:text-5xl"
+              style={{ "--d": "100ms" }}
+            >
+              My <span className="od-gradient-text">Orders</span>
+            </h1>
+
+            <p
+              className="od-up mt-3 max-w-md text-[#6b4a35]"
+              style={{ "--d": "200ms" }}
+            >
+              Track your orders and view your previous purchases.
+            </p>
+
+            {activeOrders > 0 && (
+              <div
+                className="od-pop mt-4 inline-flex items-center gap-2 rounded-full border border-orange-200 bg-white px-4 py-1.5 text-sm font-bold text-orange-700 shadow-sm"
+                style={{ "--d": "300ms" }}
+              >
+                <span className="od-live h-2.5 w-2.5 rounded-full bg-orange-500" />
+                {activeOrders} {activeOrders === 1 ? "order" : "orders"} in
+                progress
+              </div>
+            )}
           </div>
-          <p className="text-sm text-gray-500">Total Orders</p>
-          <h2 className="mt-1 text-3xl font-bold">{totalOrders}</h2>
-        </div>
 
-        <div className="rounded-2xl border bg-white p-6 shadow-sm">
-          <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-blue-100 text-blue-600">
-            <Clock size={23} />
-          </div>
-          <p className="text-sm text-gray-500">Active Orders</p>
-          <h2 className="mt-1 text-3xl font-bold">{activeOrders}</h2>
-        </div>
-
-        <div className="rounded-2xl border bg-white p-6 shadow-sm">
-          <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-green-100 text-green-600">
-            <PackageCheck size={23} />
-          </div>
-          <p className="text-sm text-gray-500">Completed Orders</p>
-          <h2 className="mt-1 text-3xl font-bold">{completedOrders}</h2>
-        </div>
-      </div>
-
-      {/* Order History */}
-      <div className="mb-5 flex items-center justify-between">
-        <h2 className="text-xl font-bold text-gray-900">Order History</h2>
-
-        <span className="rounded-full bg-orange-100 px-3 py-1 text-sm font-semibold text-orange-600">
-          {totalOrders} Orders
-        </span>
-      </div>
-
-      {loading && bookings?.length === 0 ? (
-        <div className="rounded-2xl bg-white py-16 text-center">
-          <RefreshCw
-            className="mx-auto mb-3 animate-spin text-orange-500"
-            size={30}
-          />
-          <p className="text-gray-500">Loading your orders...</p>
-        </div>
-      ) : error ? (
-        <div className="rounded-2xl bg-white py-12 text-center">
-          <p className="font-semibold text-red-500">{error}</p>
           <button
             onClick={() => dispatch(getMyBookingsThunk())}
-            className="mt-4 rounded-lg bg-orange-500 px-5 py-2 text-white"
+            disabled={loading}
+            style={{ "--d": "250ms" }}
+            className="od-up od-shine group flex items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-orange-600 via-amber-500 to-orange-600 bg-[length:200%_100%] px-6 py-3.5 font-bold text-white shadow-xl shadow-orange-500/30 transition-all duration-500 hover:-translate-y-1 hover:bg-right active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:translate-y-0"
           >
-            Try Again
+            <RefreshCw
+              size={18}
+              className={
+                loading
+                  ? "animate-spin"
+                  : "transition-transform duration-500 group-hover:rotate-180"
+              }
+            />
+            {loading ? "Refreshing..." : "Refresh Orders"}
           </button>
         </div>
-      ) : bookings?.length > 0 ? (
-        <div className="space-y-5">
-          {bookings.map((booking) => (
-            <OrdersCard key={booking._id} booking={booking} />
-          ))}
-        </div>
-      ) : (
-        <div className="rounded-2xl border border-dashed bg-white px-5 py-16 text-center">
-          <ShoppingBag className="mx-auto mb-4 text-orange-500" size={40} />
 
-          <h3 className="text-xl font-bold text-gray-900">No Orders Yet!</h3>
-
-          <p className="mt-2 text-gray-500">
-            Your delicious food orders will appear here.
-          </p>
+        {/* ============ Statistics ============ */}
+        <div className="mb-12 grid grid-cols-1 gap-5 sm:grid-cols-3">
+          <StatCard
+            icon={ShoppingBag}
+            label="Total Orders"
+            value={totalOrders}
+            tint={tints.orange}
+            delay={300}
+          />
+          <StatCard
+            icon={Clock}
+            label="Active Orders"
+            value={activeOrders}
+            tint={tints.sky}
+            delay={400}
+          />
+          <StatCard
+            icon={PackageCheck}
+            label="Completed Orders"
+            value={completedOrders}
+            tint={tints.green}
+            delay={500}
+          />
         </div>
-      )}
+
+        {/* ============ Order History header + filters ============ */}
+        <div
+          className="od-up mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between"
+          style={{ "--d": "560ms" }}
+        >
+          <div className="flex items-center gap-3">
+            <h2 className="od-display text-2xl font-extrabold tracking-tight">
+              Order History
+            </h2>
+            <span className="rounded-full bg-orange-100 px-3 py-1 text-sm font-bold text-orange-600">
+              {filtered.length} {filtered.length === 1 ? "Order" : "Orders"}
+            </span>
+          </div>
+
+          <div
+            className="flex flex-wrap gap-2"
+            role="tablist"
+            aria-label="Filter orders"
+          >
+            {tabs.map(({ key, label, count }) => {
+              const active = filter === key;
+              return (
+                <button
+                  key={key}
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => setFilter(key)}
+                  className={`flex items-center gap-2 rounded-full border px-4 py-2 text-sm font-bold transition-all duration-300 active:scale-95 ${
+                    active
+                      ? "scale-[1.04] border-transparent bg-gradient-to-r from-orange-600 to-amber-500 text-white shadow-lg shadow-orange-500/30"
+                      : "border-orange-100 bg-white text-[#4a2a14] hover:-translate-y-0.5 hover:border-orange-400"
+                  }`}
+                >
+                  {label}
+                  <span
+                    className={`grid min-w-[1.4rem] place-items-center rounded-full px-1.5 text-xs font-extrabold ${
+                      active
+                        ? "bg-white/25 text-white"
+                        : "bg-orange-100 text-orange-600"
+                    }`}
+                  >
+                    {count}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* ============ Content ============ */}
+        {loading && list.length === 0 ? (
+          <div className="space-y-5">
+            <SkeletonCard />
+            <SkeletonCard />
+            <SkeletonCard />
+          </div>
+        ) : error ? (
+          <div className="od-pop rounded-3xl border border-red-100 bg-white px-6 py-14 text-center shadow-xl shadow-red-900/5">
+            <div className="od-float mx-auto mb-4 grid h-16 w-16 place-items-center rounded-2xl bg-red-100 text-red-500">
+              <AlertTriangle size={30} />
+            </div>
+            <p className="font-bold text-red-500">{error}</p>
+            <button
+              onClick={() => dispatch(getMyBookingsThunk())}
+              className="od-shine mt-5 rounded-2xl bg-gradient-to-r from-orange-600 to-amber-500 px-6 py-3 font-bold text-white shadow-lg shadow-orange-500/30 transition-all duration-300 hover:-translate-y-1 active:scale-95"
+            >
+              Try Again
+            </button>
+          </div>
+        ) : list.length === 0 ? (
+          <div className="od-pop relative overflow-hidden rounded-3xl border-2 border-dashed border-orange-200 bg-white/90 px-5 py-20 text-center">
+            <span className="od-float absolute left-[12%] top-[18%] text-4xl">
+              🍔
+            </span>
+            <span className="od-float-2 absolute right-[14%] top-[24%] text-3xl">
+              🍟
+            </span>
+            <span className="od-float-2 absolute bottom-[18%] left-[20%] text-3xl">
+              🥤
+            </span>
+            <span className="od-float absolute bottom-[22%] right-[18%] text-4xl">
+              🍰
+            </span>
+
+            <div className="od-float relative mx-auto mb-5 grid h-20 w-20 place-items-center rounded-3xl bg-gradient-to-br from-orange-500 to-amber-500 shadow-xl shadow-orange-500/30">
+              <ShoppingBag size={36} className="text-white" />
+            </div>
+
+            <h3 className="od-display relative text-2xl font-extrabold">
+              No Orders Yet!
+            </h3>
+            <p className="relative mt-2 text-[#8a6a52]">
+              Your delicious food orders will appear here.
+            </p>
+
+            <Link
+              to="/product"
+              className="od-shine group relative mt-7 inline-flex items-center gap-2 rounded-2xl bg-gradient-to-r from-orange-600 to-amber-500 px-7 py-3.5 font-bold text-white shadow-xl shadow-orange-500/30 transition-all duration-300 hover:-translate-y-1 active:scale-95"
+            >
+              Browse Menu
+              <ArrowRight
+                size={18}
+                className="transition-transform duration-300 group-hover:translate-x-1.5"
+              />
+            </Link>
+          </div>
+        ) : filtered.length === 0 ? (
+          <div className="od-pop rounded-3xl border-2 border-dashed border-orange-200 bg-white/90 px-5 py-14 text-center">
+            <div className="od-float mx-auto mb-3 text-5xl">🍽️</div>
+            <h3 className="od-display text-xl font-extrabold">
+              No {filter} orders
+            </h3>
+            <p className="mt-1 text-sm text-[#8a6a52]">
+              Is filter mein koi order nahi mila.
+            </p>
+            <button
+              onClick={() => setFilter("all")}
+              className="mt-5 rounded-full border border-orange-200 bg-orange-50 px-5 py-2 text-sm font-bold text-orange-700 transition-all duration-300 hover:-translate-y-0.5 hover:bg-orange-500 hover:text-white"
+            >
+              Show all orders
+            </button>
+          </div>
+        ) : (
+          <div className="space-y-6">
+            {filtered.map((booking, i) => (
+              <OrdersCard key={booking._id} booking={booking} index={i} />
+            ))}
+          </div>
+        )}
+      </div>
     </div>
   );
 };

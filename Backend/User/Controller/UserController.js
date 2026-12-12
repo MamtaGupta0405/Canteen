@@ -80,6 +80,11 @@ const getOTPExpiry = () => {
   return new Date(Date.now() + 2 * 60 * 1000);
 };
 
+// OTP compare: Number/String/array/space sab handle karta hai
+const isOtpMatch = (savedOtp, enteredOtp) =>
+  Boolean(savedOtp) &&
+  String(savedOtp) === String(enteredOtp).replace(/\D/g, "");
+
 // ================= REGISTER =================
 
 export const register = async (req, res) => {
@@ -202,7 +207,7 @@ export const otpVerify = async (req, res) => {
       });
     }
 
-    if (user.otp !== otp) {
+    if (!isOtpMatch(user.otp, otp)) {
       return res.status(400).json({
         success: false,
         message: "Invalid OTP",
@@ -414,7 +419,7 @@ export const resetPassword = async (req, res) => {
       });
     }
 
-    if (user.otp !== otp) {
+    if (!isOtpMatch(user.otp, otp)) {
       return res.status(400).json({
         success: false,
         message: "Invalid OTP",

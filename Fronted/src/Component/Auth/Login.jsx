@@ -15,10 +15,32 @@ import {
   ShieldCheck,
   Zap,
   Clock,
-  Timer,
+  Flame,
+  Star,
 } from "lucide-react";
 
 import { loginThunk } from "../../Store/User/UserApi";
+
+// Background mein upar uthte hue food emojis
+const PARTICLES = [
+  { e: "🍔", left: "6%", dur: "16s", delay: "0s", size: "2rem" },
+  { e: "🍕", left: "18%", dur: "20s", delay: "-6s", size: "1.6rem" },
+  { e: "🍟", left: "32%", dur: "17s", delay: "-3s", size: "1.8rem" },
+  { e: "☕", left: "46%", dur: "22s", delay: "-10s", size: "1.7rem" },
+  { e: "🍩", left: "60%", dur: "18s", delay: "-8s", size: "2rem" },
+  { e: "🥪", left: "74%", dur: "21s", delay: "-2s", size: "1.7rem" },
+  { e: "🍰", left: "86%", dur: "19s", delay: "-12s", size: "1.9rem" },
+  { e: "🥤", left: "94%", dur: "23s", delay: "-5s", size: "1.6rem" },
+];
+
+// Center ke around ghoomte hue items
+const ORBIT = [
+  { e: "☕", a: 0 },
+  { e: "🍰", a: 72 },
+  { e: "🍟", a: 144 },
+  { e: "🥪", a: 216 },
+  { e: "🍩", a: 288 },
+];
 
 export const Login = () => {
   const dispatch = useDispatch();
@@ -58,10 +80,10 @@ export const Login = () => {
   };
 
   const inputClass =
-    "w-full bg-[#fff6ec] border border-orange-100 rounded-2xl py-3.5 pl-12 text-[#2b1608] placeholder:text-[#b8998a] outline-none transition-all hover:border-orange-300 focus:bg-white focus:border-orange-500 focus:ring-4 focus:ring-orange-100";
+    "w-full bg-[#fff6ec] border border-orange-100 rounded-2xl py-3.5 pl-12 text-[#2b1608] placeholder:text-[#b8998a] outline-none transition-all duration-300 hover:border-orange-300 focus:bg-white focus:border-orange-500 focus:ring-4 focus:ring-orange-100 focus:-translate-y-0.5 focus:shadow-lg focus:shadow-orange-500/10";
 
   const iconClass =
-    "absolute left-4 top-1/2 -translate-y-1/2 text-[#c4a592] group-focus-within:text-orange-500 transition-colors";
+    "absolute left-4 top-1/2 -translate-y-1/2 text-[#c4a592] group-focus-within:text-orange-500 group-focus-within:scale-110 transition-all duration-300";
 
   return (
     <div className="lg-body relative min-h-screen overflow-hidden bg-[#fffaf5] text-[#2b1608]">
@@ -71,36 +93,83 @@ export const Login = () => {
         .lg-body { font-family: 'Plus Jakarta Sans', system-ui, sans-serif; }
         .lg-display { font-family: 'Bricolage Grotesque', 'Plus Jakarta Sans', system-ui, sans-serif; }
 
+        /* ---------- Entrances ---------- */
         .lg-up { opacity: 0; animation: lgUp .8s cubic-bezier(.2,.7,.2,1) forwards; animation-delay: var(--d, 0ms); }
-        @keyframes lgUp { from { opacity: 0; transform: translateY(26px); } to { opacity: 1; transform: none; } }
+        @keyframes lgUp { from { opacity: 0; transform: translateY(28px); } to { opacity: 1; transform: none; } }
 
-        .lg-pop { opacity: 0; animation: lgPop .7s cubic-bezier(.3,1.3,.5,1) forwards; animation-delay: var(--d, 0ms); }
-        @keyframes lgPop { from { opacity: 0; transform: scale(.9) translateY(20px); } to { opacity: 1; transform: none; } }
+        .lg-pop { opacity: 0; animation: lgPop .8s cubic-bezier(.3,1.3,.5,1) forwards; animation-delay: var(--d, 0ms); }
+        @keyframes lgPop { from { opacity: 0; transform: scale(.88) translateY(24px); } to { opacity: 1; transform: none; } }
 
+        .lg-slide-left { opacity: 0; animation: lgSlideL .9s cubic-bezier(.2,.7,.2,1) forwards; animation-delay: var(--d, 0ms); }
+        @keyframes lgSlideL { from { opacity: 0; transform: translateX(-40px); } to { opacity: 1; transform: none; } }
+
+        /* ---------- Animated gradient text ---------- */
         .lg-gradient-text {
           background: linear-gradient(90deg, #ea580c, #f59e0b, #e11d48, #ea580c);
           background-size: 250% 100%;
           -webkit-background-clip: text;
           background-clip: text;
           color: transparent;
-          animation: lgGradient 6s linear infinite;
+          animation: lgGradient 5s linear infinite;
         }
         @keyframes lgGradient { to { background-position: 250% 0; } }
 
+        /* ---------- Background blobs ---------- */
         .lg-blob { animation: lgBlob 14s ease-in-out infinite; }
         @keyframes lgBlob {
           0%, 100% { transform: translate(0,0) scale(1); }
-          33% { transform: translate(30px,-24px) scale(1.1); }
-          66% { transform: translate(-24px,22px) scale(.94); }
+          33% { transform: translate(40px,-30px) scale(1.12); }
+          66% { transform: translate(-30px,26px) scale(.92); }
         }
 
+        /* ---------- Rising food particles ---------- */
+        .lg-rise {
+          position: absolute; bottom: -3rem;
+          opacity: 0;
+          animation: lgRise var(--dur, 18s) linear infinite;
+          animation-delay: var(--delay, 0s);
+          filter: drop-shadow(0 6px 8px rgba(120,53,15,.18));
+        }
+        @keyframes lgRise {
+          0%   { transform: translateY(0) rotate(0deg); opacity: 0; }
+          10%  { opacity: .55; }
+          90%  { opacity: .55; }
+          100% { transform: translateY(-110vh) rotate(360deg); opacity: 0; }
+        }
+
+        /* ---------- Floating ---------- */
         .lg-float { animation: lgFloat 5s ease-in-out infinite; }
         .lg-float-2 { animation: lgFloat 6.5s ease-in-out infinite reverse; }
-        @keyframes lgFloat { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-12px); } }
+        .lg-float-3 { animation: lgFloat 4.2s ease-in-out infinite; animation-delay: -1.5s; }
+        @keyframes lgFloat { 0%,100% { transform: translateY(0) rotate(var(--r, 0deg)); } 50% { transform: translateY(-14px) rotate(var(--r, 0deg)); } }
 
-        .lg-bar { transform-origin: left; animation: lgBar 3.5s ease-in-out infinite; }
-        @keyframes lgBar { 0% { transform: scaleX(.1); } 70%, 100% { transform: scaleX(.85); } }
+        /* ---------- Central plate + orbit ---------- */
+        .lg-spin { animation: lgSpin 22s linear infinite; }
+        .lg-spin-rev { animation: lgSpin 22s linear infinite reverse; }
+        .lg-spin-slow { animation: lgSpin 40s linear infinite; }
+        @keyframes lgSpin { to { transform: rotate(360deg); } }
 
+        .lg-hero-food { animation: lgBounce 3s ease-in-out infinite; }
+        @keyframes lgBounce {
+          0%, 100% { transform: translateY(0) scale(1) rotate(-4deg); }
+          50% { transform: translateY(-10px) scale(1.06) rotate(4deg); }
+        }
+
+        .lg-pulse-ring { animation: lgPulse 2.8s ease-out infinite; }
+        .lg-pulse-ring.two { animation-delay: 1.4s; }
+        @keyframes lgPulse {
+          0% { transform: scale(.7); opacity: .6; }
+          100% { transform: scale(1.5); opacity: 0; }
+        }
+
+        /* ---------- Steam / flame wiggle ---------- */
+        .lg-flame { animation: lgFlame 1.4s ease-in-out infinite; transform-origin: bottom center; }
+        @keyframes lgFlame {
+          0%, 100% { transform: scale(1) rotate(-4deg); }
+          50% { transform: scale(1.18) rotate(4deg); }
+        }
+
+        /* ---------- Wave hand ---------- */
         .lg-wave { display: inline-block; transform-origin: 70% 70%; animation: lgWave 2.4s ease-in-out infinite; }
         @keyframes lgWave {
           0%, 60%, 100% { transform: rotate(0); }
@@ -109,31 +178,55 @@ export const Login = () => {
           50% { transform: rotate(10deg); }
         }
 
+        /* ---------- Shine on button ---------- */
         .lg-shine { position: relative; overflow: hidden; }
         .lg-shine::after {
           content: "";
           position: absolute; top: 0; left: -75%;
           width: 50%; height: 100%;
-          background: linear-gradient(120deg, transparent, rgba(255,255,255,.55), transparent);
+          background: linear-gradient(120deg, transparent, rgba(255,255,255,.6), transparent);
           transform: skewX(-20deg);
-          animation: lgShine 3.2s ease-in-out infinite;
+          animation: lgShine 3s ease-in-out infinite;
         }
         .lg-shine:disabled::after { display: none; }
         @keyframes lgShine { 0% { left: -75%; } 55%, 100% { left: 130%; } }
 
+        /* ---------- Animated border glow on form card ---------- */
+        .lg-card-glow::before {
+          content: "";
+          position: absolute; inset: -2px; z-index: -1;
+          border-radius: 34px;
+          background: conic-gradient(from var(--ang, 0deg), #f97316, #fbbf24, #fb7185, #f97316);
+          opacity: .55;
+          filter: blur(14px);
+          animation: lgAngle 6s linear infinite;
+        }
+        @property --ang { syntax: '<angle>'; initial-value: 0deg; inherits: false; }
+        @keyframes lgAngle { to { --ang: 360deg; } }
+
+        /* ---------- Dots ---------- */
         .lg-dots {
           background-image: radial-gradient(rgba(234,88,12,.2) 1.2px, transparent 1.2px);
           background-size: 22px 22px;
+          animation: lgDots 30s linear infinite;
         }
+        @keyframes lgDots { to { background-position: 220px 220px; } }
+
+        /* ---------- Marquee ---------- */
+        .lg-marquee { display: flex; width: max-content; animation: lgMarquee 26s linear infinite; }
+        @keyframes lgMarquee { to { transform: translateX(-50%); } }
 
         @media (prefers-reduced-motion: reduce) {
-          .lg-up, .lg-pop { opacity: 1; animation: none; transform: none; }
-          .lg-gradient-text, .lg-blob, .lg-float, .lg-float-2,
-          .lg-bar, .lg-wave, .lg-shine::after { animation: none; }
+          .lg-up, .lg-pop, .lg-slide-left { opacity: 1; animation: none; transform: none; }
+          .lg-gradient-text, .lg-blob, .lg-float, .lg-float-2, .lg-float-3,
+          .lg-spin, .lg-spin-rev, .lg-spin-slow, .lg-hero-food, .lg-pulse-ring,
+          .lg-flame, .lg-wave, .lg-shine::after, .lg-card-glow::before,
+          .lg-dots, .lg-marquee { animation: none; }
+          .lg-rise { display: none; }
         }
       `}</style>
 
-      {/* Background decor */}
+      {/* ============ Background decor ============ */}
       <div className="lg-dots pointer-events-none absolute inset-0 opacity-70 [mask-image:radial-gradient(ellipse_at_top,black,transparent_70%)]" />
       <div className="lg-blob pointer-events-none absolute -top-24 -left-24 w-[26rem] h-[26rem] rounded-full bg-orange-300/40 blur-3xl" />
       <div
@@ -145,15 +238,33 @@ export const Login = () => {
         style={{ animationDelay: "-9s" }}
       />
 
+      {/* Rising food particles */}
+      <div className="pointer-events-none absolute inset-0" aria-hidden="true">
+        {PARTICLES.map((p) => (
+          <span
+            key={p.e}
+            className="lg-rise"
+            style={{
+              left: p.left,
+              fontSize: p.size,
+              "--dur": p.dur,
+              "--delay": p.delay,
+            }}
+          >
+            {p.e}
+          </span>
+        ))}
+      </div>
+
       <div className="relative z-10 min-h-screen max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-[1.05fr_0.95fr] items-center gap-10 px-4 sm:px-6 lg:px-10 py-8">
         {/* ============ LEFT: Showcase (desktop only) ============ */}
         <div className="hidden lg:block">
-          <div className="max-w-lg">
+          <div className="max-w-xl">
             <div
-              className="lg-up flex items-center gap-3"
+              className="lg-slide-left flex items-center gap-3"
               style={{ "--d": "0ms" }}
             >
-              <div className="w-12 h-12 bg-gradient-to-br from-orange-500 to-amber-500 rounded-2xl flex items-center justify-center shadow-lg shadow-orange-500/30">
+              <div className="lg-float-3 w-12 h-12 bg-gradient-to-br from-orange-500 to-amber-500 rounded-2xl flex items-center justify-center shadow-lg shadow-orange-500/30">
                 <Utensils size={24} className="text-white" />
               </div>
               <span className="lg-display text-2xl font-extrabold tracking-tight">
@@ -162,7 +273,7 @@ export const Login = () => {
             </div>
 
             <h1
-              className="lg-up lg-display mt-10 text-6xl font-extrabold leading-[1.03] tracking-tight"
+              className="lg-up lg-display mt-8 text-6xl font-extrabold leading-[1.03] tracking-tight"
               style={{ "--d": "120ms" }}
             >
               Skip the queue,
@@ -177,42 +288,81 @@ export const Login = () => {
               right when it's ready.
             </p>
 
-            {/* Floating showcase */}
+            {/* ===== Animated food orbit ===== */}
             <div
-              className="lg-pop relative mt-12 h-56"
+              className="lg-pop relative mt-10 h-80 w-full"
               style={{ "--d": "380ms" }}
             >
-              <div className="lg-float absolute left-0 top-0 w-60 bg-white rounded-3xl border border-orange-100 shadow-2xl shadow-orange-900/10 p-5">
-                <div className="flex items-center justify-between">
-                  <p className="text-xs font-semibold text-[#8a6a52]">
-                    Order token
-                  </p>
-                  <p className="lg-display text-2xl font-extrabold">#42</p>
-                </div>
-                <div className="mt-3 h-2 rounded-full bg-orange-100 overflow-hidden">
-                  <div className="lg-bar h-full w-full rounded-full bg-gradient-to-r from-orange-500 to-amber-400" />
-                </div>
-                <p className="mt-3 inline-flex items-center gap-1.5 text-xs font-bold text-green-700 bg-green-100 px-2.5 py-1 rounded-full">
-                  <Timer size={13} />
-                  Ready in 8 min
-                </p>
+              {/* Pulse rings */}
+              <div className="absolute left-[8rem] top-1/2 -translate-y-1/2">
+                <div className="lg-pulse-ring absolute -inset-0 w-44 h-44 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-orange-400" />
+                <div className="lg-pulse-ring two absolute -inset-0 w-44 h-44 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-amber-400" />
               </div>
 
-              <div className="lg-float-2 absolute left-56 top-14 grid place-items-center w-20 h-20 rounded-3xl bg-white border border-orange-100 shadow-xl shadow-orange-900/10 text-4xl rotate-[8deg]">
-                🍔
+              {/* Orbit area */}
+              <div className="absolute left-[8rem] top-1/2 -translate-x-1/2 -translate-y-1/2 w-72 h-72">
+                {/* dashed ring */}
+                <div className="lg-spin-slow absolute inset-3 rounded-full border-2 border-dashed border-orange-300" />
+
+                {/* Center hero food */}
+                <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 grid place-items-center w-36 h-36 rounded-full bg-gradient-to-br from-orange-500 to-amber-400 shadow-2xl shadow-orange-500/40">
+                  <span className="lg-hero-food text-7xl">🍔</span>
+                </div>
+
+                {/* Orbiting items */}
+                <div className="lg-spin absolute inset-0">
+                  {ORBIT.map(({ e, a }) => (
+                    <div
+                      key={e}
+                      className="absolute left-1/2 top-1/2 -ml-7 -mt-7"
+                      style={{
+                        transform: `rotate(${a}deg) translateX(128px) rotate(${-a}deg)`,
+                      }}
+                    >
+                      <div className="lg-spin-rev grid place-items-center w-14 h-14 rounded-2xl bg-white border border-orange-100 shadow-xl shadow-orange-900/10 text-3xl">
+                        {e}
+                      </div>
+                    </div>
+                  ))}
+                </div>
               </div>
-              <div className="lg-float absolute left-[26rem] top-2 grid place-items-center w-16 h-16 rounded-2xl bg-white border border-orange-100 shadow-xl shadow-orange-900/10 text-3xl rotate-[-8deg]">
-                ☕
+
+              {/* Floating info chips */}
+              <div
+                className="lg-float absolute right-0 top-4 flex items-center gap-3 bg-white rounded-2xl border border-orange-100 shadow-2xl shadow-orange-900/10 px-4 py-3"
+                style={{ "--r": "3deg" }}
+              >
+                <span className="grid place-items-center w-10 h-10 rounded-xl bg-orange-100 text-orange-600">
+                  <Flame size={20} className="lg-flame" />
+                </span>
+                <div>
+                  <p className="text-sm font-extrabold leading-tight">
+                    Hot & fresh
+                  </p>
+                  <p className="text-xs text-[#8a6a52]">Made when you order</p>
+                </div>
               </div>
-              <div className="lg-float-2 absolute left-[22rem] top-32 grid place-items-center w-16 h-16 rounded-2xl bg-white border border-orange-100 shadow-xl shadow-orange-900/10 text-3xl rotate-[6deg]">
-                🍰
+
+              <div
+                className="lg-float-2 absolute right-6 bottom-10 flex items-center gap-3 bg-white rounded-2xl border border-orange-100 shadow-2xl shadow-orange-900/10 px-4 py-3"
+                style={{ "--r": "-3deg" }}
+              >
+                <span className="grid place-items-center w-10 h-10 rounded-xl bg-amber-100 text-amber-600">
+                  <Star size={20} className="fill-amber-400" />
+                </span>
+                <div>
+                  <p className="text-sm font-extrabold leading-tight">
+                    Student favourite
+                  </p>
+                  <p className="text-xs text-[#8a6a52]">Loved on campus</p>
+                </div>
               </div>
             </div>
 
             {/* Features */}
             <div
-              className="lg-up mt-6 flex flex-wrap gap-3"
-              style={{ "--d": "520ms" }}
+              className="lg-up mt-4 flex flex-wrap gap-3"
+              style={{ "--d": "560ms" }}
             >
               {[
                 { icon: Zap, text: "Order in a few taps" },
@@ -221,9 +371,9 @@ export const Login = () => {
               ].map(({ icon: Icon, text }) => (
                 <span
                   key={text}
-                  className="inline-flex items-center gap-2 bg-white border border-orange-100 rounded-full pl-2 pr-4 py-1.5 text-sm font-semibold text-[#4a2a14] shadow-sm"
+                  className="group inline-flex items-center gap-2 bg-white border border-orange-100 rounded-full pl-2 pr-4 py-1.5 text-sm font-semibold text-[#4a2a14] shadow-sm hover:-translate-y-1 hover:shadow-lg hover:shadow-orange-500/20 hover:border-orange-300 transition-all duration-300"
                 >
-                  <span className="grid place-items-center w-7 h-7 rounded-full bg-orange-100 text-orange-600">
+                  <span className="grid place-items-center w-7 h-7 rounded-full bg-orange-100 text-orange-600 group-hover:bg-orange-500 group-hover:text-white group-hover:rotate-12 transition-all duration-300">
                     <Icon size={15} />
                   </span>
                   {text}
@@ -240,7 +390,7 @@ export const Login = () => {
             style={{ "--d": "0ms" }}
             className="lg-up group inline-flex items-center gap-2 text-[#6b4a35] hover:text-orange-600 font-semibold mb-6 transition"
           >
-            <span className="grid place-items-center w-9 h-9 rounded-full bg-white border border-orange-100 group-hover:bg-orange-500 group-hover:text-white group-hover:border-orange-500 group-hover:-translate-x-0.5 transition-all">
+            <span className="grid place-items-center w-9 h-9 rounded-full bg-white border border-orange-100 group-hover:bg-orange-500 group-hover:text-white group-hover:border-orange-500 group-hover:-translate-x-1 transition-all">
               <ArrowLeft size={17} />
             </span>
             Back to Home
@@ -251,7 +401,7 @@ export const Login = () => {
             className="lg-up lg:hidden flex items-center gap-3 mb-6"
             style={{ "--d": "80ms" }}
           >
-            <div className="w-11 h-11 bg-gradient-to-br from-orange-500 to-amber-500 rounded-2xl flex items-center justify-center shadow-lg shadow-orange-500/30">
+            <div className="lg-float-3 w-11 h-11 bg-gradient-to-br from-orange-500 to-amber-500 rounded-2xl flex items-center justify-center shadow-lg shadow-orange-500/30">
               <Utensils size={22} className="text-white" />
             </div>
             <div>
@@ -266,7 +416,7 @@ export const Login = () => {
 
           {/* Card */}
           <div
-            className="lg-pop relative bg-white/90 backdrop-blur-xl rounded-[32px] border border-orange-100 shadow-2xl shadow-orange-900/10 p-7 sm:p-10"
+            className="lg-pop lg-card-glow relative z-0 bg-white/95 backdrop-blur-xl rounded-[32px] border border-orange-100 shadow-2xl shadow-orange-900/10 p-7 sm:p-10"
             style={{ "--d": "150ms" }}
           >
             {/* top accent */}
@@ -331,7 +481,7 @@ export const Login = () => {
                     aria-label={
                       showPassword ? "Hide password" : "Show password"
                     }
-                    className="absolute right-3 top-1/2 -translate-y-1/2 grid place-items-center w-8 h-8 rounded-full text-[#c4a592] hover:text-orange-600 hover:bg-orange-50 transition"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 grid place-items-center w-8 h-8 rounded-full text-[#c4a592] hover:text-orange-600 hover:bg-orange-50 hover:scale-110 active:scale-90 transition"
                   >
                     {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
                   </button>
@@ -345,7 +495,7 @@ export const Login = () => {
                   disabled={
                     loading || !formData.email.trim() || !formData.password
                   }
-                  className="lg-shine w-full bg-gradient-to-r from-orange-600 to-amber-500 hover:-translate-y-0.5 hover:shadow-orange-500/50 active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:translate-y-0 disabled:active:scale-100 text-white font-bold py-4 rounded-2xl flex items-center justify-center gap-2 shadow-xl shadow-orange-500/30 transition-all duration-200"
+                  className="lg-shine w-full bg-gradient-to-r from-orange-600 via-amber-500 to-orange-600 bg-[length:200%_100%] hover:bg-right hover:-translate-y-1 hover:shadow-orange-500/50 active:scale-[0.97] disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:translate-y-0 disabled:active:scale-100 text-white font-bold py-4 rounded-2xl flex items-center justify-center gap-2 shadow-xl shadow-orange-500/30 transition-all duration-500"
                 >
                   {loading ? (
                     <>
@@ -373,9 +523,12 @@ export const Login = () => {
 
               <Link
                 to="/register"
-                className="mt-3 w-full flex items-center justify-center gap-2 bg-orange-50 border border-orange-200 text-orange-700 hover:bg-orange-500 hover:text-white hover:border-orange-500 hover:-translate-y-0.5 font-bold py-3.5 rounded-2xl transition-all duration-200"
+                className="group mt-3 w-full flex items-center justify-center gap-2 bg-orange-50 border border-orange-200 text-orange-700 hover:bg-orange-500 hover:text-white hover:border-orange-500 hover:-translate-y-1 hover:shadow-lg hover:shadow-orange-500/30 font-bold py-3.5 rounded-2xl transition-all duration-300"
               >
-                <UserPlus size={19} />
+                <UserPlus
+                  size={19}
+                  className="group-hover:scale-125 group-hover:rotate-12 transition-transform duration-300"
+                />
                 Create New Account
               </Link>
             </div>

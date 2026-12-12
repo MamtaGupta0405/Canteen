@@ -10,7 +10,7 @@ export const Auth = () => {
   const isLoggedIn = Boolean(isAuthorized && user);
 
   return (
-    <div className="flex items-center gap-3 shrink-0">
+    <div className="flex items-center gap-1 sm:gap-3 shrink-0">
       {isLoggedIn ? (
         <SlideProfile />
       ) : (
@@ -18,18 +18,18 @@ export const Auth = () => {
           {/* Login */}
           <Link
             to="/login"
-            className="flex items-center gap-2 px-4 py-2 text-gray-700 font-semibold hover:text-orange-500 transition whitespace-nowrap"
+            className="flex items-center gap-2 px-2 py-2 sm:px-4 text-[13px] sm:text-base text-gray-700 font-semibold hover:text-orange-500 transition whitespace-nowrap"
           >
-            <LogIn size={18} />
+            <LogIn size={18} className="hidden sm:block" />
             Login
           </Link>
 
           {/* Register */}
           <Link
             to="/register"
-            className="flex items-center gap-2 bg-orange-500 hover:bg-orange-600 text-white px-5 py-2 rounded-full font-semibold transition whitespace-nowrap"
+            className="flex items-center gap-2 bg-orange-500 hover:bg-orange-600 text-white px-3 py-2 sm:px-5 rounded-full text-[13px] sm:text-base font-semibold transition whitespace-nowrap"
           >
-            <UserPlus size={18} />
+            <UserPlus size={18} className="hidden sm:block" />
             Register
           </Link>
         </>
