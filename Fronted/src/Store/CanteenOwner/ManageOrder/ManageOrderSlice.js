@@ -4,7 +4,7 @@ import {
   getConfirmedBookingsThunk,
   completeBookingThunk,
   getBookingByTokenThunk,
-} from "./ManageOrderapi";
+} from "./ManageOrderApi.js";
 
 const initialState = {
   bookings: [],

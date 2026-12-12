@@ -11,7 +11,7 @@ import {
 } from "lucide-react";
 import { toast } from "react-hot-toast";
 
-import { completeBookingThunk } from "../../../Store/CanteenOwner/ManageOrder/ManageOrderapi";
+import { completeBookingThunk } from "../../../Store/CanteenOwner/ManageOrder/ManageOrderApi";
 
 export const ManageOrderCard = ({ booking }) => {
   const dispatch = useDispatch();

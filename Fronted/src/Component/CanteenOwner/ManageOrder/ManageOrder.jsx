@@ -4,7 +4,7 @@ import { useNavigate } from "react-router-dom";
 
 import { Search, ShoppingBag, RefreshCw, ArrowLeft } from "lucide-react";
 
-import { getConfirmedBookingsThunk } from "../../../Store/CanteenOwner/ManageOrder/ManageOrderapi";
+import { getConfirmedBookingsThunk } from "../../../Store/CanteenOwner/ManageOrder/ManageOrderApi";
 import { ManageOrderCard } from "./ManageOrderCard";
 
 export const ManageOrder = () => {
