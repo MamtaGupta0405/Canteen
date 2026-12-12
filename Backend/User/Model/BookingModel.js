@@ -77,6 +77,17 @@ const BookingSchema = new mongoose.Schema(
       default: Date.now,
     },
 
+    // NEW: auto status ke time
+    preparingAt: {
+      type: Date,
+      default: null,
+    },
+
+    readyAt: {
+      type: Date,
+      default: null,
+    },
+
     completedAt: {
       type: Date,
       default: null,
@@ -84,6 +95,9 @@ const BookingSchema = new mongoose.Schema(
   },
   { timestamps: true },
 );
+
+// NEW: sync query fast rakhne ke liye
+BookingSchema.index({ bookingStatus: 1, createdAt: 1 });
 
 // Delete completed booking after 24 hours
 BookingSchema.index(

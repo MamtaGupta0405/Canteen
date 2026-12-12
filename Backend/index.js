@@ -11,6 +11,7 @@ import RazorPayRouter from "./User/Route/RazorPayRoute.js";
 import BookingRouter from "./User/Route/BookingRoute.js";
 import ManageOrderRouter from "./Canteen/ManageOrder/ManageOrderRoute/ManageOrderRoute.js";
 import DashboardRouter from "./Canteen/DashBoard/Route/CanteenDashBoardRoute.js";
+import { startBookingStatusScheduler } from "./User/Controller/bookingStatusSync.js";
 
 const app = express();
 app.use(cookieParser());
@@ -43,4 +44,6 @@ connectdb().then(() => {
   app.listen(5000, () => {
     console.log(`server running: ${port}`);
   });
+
+  startBookingStatusScheduler(); // NEW: DB connect ke baad auto status chalu
 });

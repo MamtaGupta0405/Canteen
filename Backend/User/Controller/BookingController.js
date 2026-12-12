@@ -1,8 +1,24 @@
 import BookingModel from "../Model/BookingModel.js";
+import { READY_AFTER_MS,syncBookingStatuses } from "./bookingStatusSync.js";
+// syncBookingStatuses
+// Har booking mein estimated ready time jodta hai
+const withEta = (booking) => {
+  const obj = booking.toObject ? booking.toObject() : booking;
+
+  return {
+    ...obj,
+    estimatedReadyAt: new Date(
+      new Date(obj.createdAt).getTime() + READY_AFTER_MS,
+    ),
+  };
+};
 
 // Get My Bookings
 export const getMyBookings = async (req, res) => {
   try {
+    // Pehle status time ke hisaab se update karo
+    await syncBookingStatuses();
+
     const bookings = await BookingModel.find({
       userId: req.id,
     })
@@ -11,9 +27,8 @@ export const getMyBookings = async (req, res) => {
 
     return res.status(200).json({
       success: true,
-      bookings,
+      bookings: bookings.map(withEta),
     });
-
   } catch (error) {
     console.log("Get My Bookings Error:", error);
 
@@ -24,11 +39,12 @@ export const getMyBookings = async (req, res) => {
   }
 };
 
-
 // Get Booking By Token
 export const getBookingByToken = async (req, res) => {
   try {
     const { token } = req.params;
+
+    await syncBookingStatuses();
 
     const booking = await BookingModel.findOne({
       bookingToken: token,
@@ -44,9 +60,8 @@ export const getBookingByToken = async (req, res) => {
 
     return res.status(200).json({
       success: true,
-      booking,
+      booking: withEta(booking),
     });
-
   } catch (error) {
     console.log("Get Booking By Token Error:", error);
 

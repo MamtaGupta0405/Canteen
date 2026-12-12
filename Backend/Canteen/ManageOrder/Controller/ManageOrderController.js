@@ -1,25 +1,29 @@
-
 import BookingModel from "../../../User/Model/BookingModel.js";
 import sendEmail from "../../../config/nodemailer.js";
+import { syncBookingStatuses } from "../../../User/Controller/bookingStatusSync.js";
 
-// GET ALL CONFIRMED BOOKINGS
+const ACTIVE_STATUSES = ["confirmed", "preparing", "ready"];
+
+// GET ALL ACTIVE BOOKINGS (confirmed + preparing + ready)
 export const getConfirmedBookings = async (req, res) => {
   try {
+    await syncBookingStatuses();
+
     const bookings = await BookingModel.find({
-      bookingStatus: "confirmed",
+      bookingStatus: { $in: ACTIVE_STATUSES },
     })
       .populate("userId", "name email contactNumber")
       .populate("products.productId", "productName image category")
-      .sort({ createdAt: -1 });
+      .sort({ createdAt: 1 }); // purana order pehle (kitchen queue)
 
     return res.status(200).json({
       success: true,
-      message: "Confirmed bookings fetched successfully",
+      message: "Active bookings fetched successfully",
       totalBookings: bookings.length,
       bookings,
     });
   } catch (error) {
-    console.log("Get Confirmed Bookings Error:", error);
+    console.log("Get Active Bookings Error:", error);
 
     return res.status(500).json({
       success: false,
@@ -28,20 +32,20 @@ export const getConfirmedBookings = async (req, res) => {
   }
 };
 
-// COMPLETE BOOKING + SEND EMAIL
+// COMPLETE BOOKING (manual) + SEND EMAIL
 export const completeBooking = async (req, res) => {
   try {
     const { id } = req.params;
 
     const booking = await BookingModel.findOne({
       _id: id,
-      bookingStatus: "confirmed",
+      bookingStatus: { $in: ACTIVE_STATUSES },
     }).populate("userId", "name email contactNumber");
 
     if (!booking) {
       return res.status(404).json({
         success: false,
-        message: "Booking not found or already completed",
+        message: "Booking not found, already completed or cancelled",
       });
     }
 
@@ -53,7 +57,7 @@ export const completeBooking = async (req, res) => {
 
     // Calculate deletion time
     const deleteAfter = new Date(
-      booking.completedAt.getTime() + 24 * 60 * 60 * 1000
+      booking.completedAt.getTime() + 24 * 60 * 60 * 1000,
     );
 
     // Send email to student/staff
@@ -67,7 +71,7 @@ export const completeBooking = async (req, res) => {
       const productDetails = booking.products
         .map(
           (item) =>
-            `${item.productName} x ${item.quantity} = Rs. ${item.subtotal}`
+            `${item.productName} x ${item.quantity} = Rs. ${item.subtotal}`,
         )
         .join("\n");
 
@@ -94,11 +98,7 @@ Enjoy your meal!
 CampusBite Team
       `;
 
-      emailSent = await sendEmail(
-        booking.userId.email,
-        subject,
-        emailMessage
-      );
+      emailSent = await sendEmail(booking.userId.email, subject, emailMessage);
     }
 
     return res.status(200).json({
@@ -128,6 +128,8 @@ export const getBookingByToken = async (req, res) => {
   try {
     const { bookingToken } = req.params;
 
+    await syncBookingStatuses();
+
     const booking = await BookingModel.findOne({
       bookingToken,
     })
@@ -150,8 +152,7 @@ export const getBookingByToken = async (req, res) => {
         });
       }
 
-      const expiryTime =
-        booking.completedAt.getTime() + 24 * 60 * 60 * 1000;
+      const expiryTime = booking.completedAt.getTime() + 24 * 60 * 60 * 1000;
 
       if (Date.now() >= expiryTime) {
         return res.status(404).json({
