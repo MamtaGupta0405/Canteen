@@ -69,6 +69,10 @@ export const Login = () => {
 
       const response = await dispatch(loginThunk(formData)).unwrap();
 
+      if (response?.token) {
+        localStorage.setItem("token", response.token);
+      }
+
       toast.success(response.message || "Login successful!");
 
       navigate("/");
@@ -93,7 +97,6 @@ export const Login = () => {
         .lg-body { font-family: 'Plus Jakarta Sans', system-ui, sans-serif; }
         .lg-display { font-family: 'Bricolage Grotesque', 'Plus Jakarta Sans', system-ui, sans-serif; }
 
-        /* ---------- Entrances ---------- */
         .lg-up { opacity: 0; animation: lgUp .8s cubic-bezier(.2,.7,.2,1) forwards; animation-delay: var(--d, 0ms); }
         @keyframes lgUp { from { opacity: 0; transform: translateY(28px); } to { opacity: 1; transform: none; } }
 
@@ -103,7 +106,6 @@ export const Login = () => {
         .lg-slide-left { opacity: 0; animation: lgSlideL .9s cubic-bezier(.2,.7,.2,1) forwards; animation-delay: var(--d, 0ms); }
         @keyframes lgSlideL { from { opacity: 0; transform: translateX(-40px); } to { opacity: 1; transform: none; } }
 
-        /* ---------- Animated gradient text ---------- */
         .lg-gradient-text {
           background: linear-gradient(90deg, #ea580c, #f59e0b, #e11d48, #ea580c);
           background-size: 250% 100%;
@@ -114,7 +116,6 @@ export const Login = () => {
         }
         @keyframes lgGradient { to { background-position: 250% 0; } }
 
-        /* ---------- Background blobs ---------- */
         .lg-blob { animation: lgBlob 14s ease-in-out infinite; }
         @keyframes lgBlob {
           0%, 100% { transform: translate(0,0) scale(1); }
@@ -122,7 +123,6 @@ export const Login = () => {
           66% { transform: translate(-30px,26px) scale(.92); }
         }
 
-        /* ---------- Rising food particles ---------- */
         .lg-rise {
           position: absolute; bottom: -3rem;
           opacity: 0;
@@ -137,13 +137,11 @@ export const Login = () => {
           100% { transform: translateY(-110vh) rotate(360deg); opacity: 0; }
         }
 
-        /* ---------- Floating ---------- */
         .lg-float { animation: lgFloat 5s ease-in-out infinite; }
         .lg-float-2 { animation: lgFloat 6.5s ease-in-out infinite reverse; }
         .lg-float-3 { animation: lgFloat 4.2s ease-in-out infinite; animation-delay: -1.5s; }
         @keyframes lgFloat { 0%,100% { transform: translateY(0) rotate(var(--r, 0deg)); } 50% { transform: translateY(-14px) rotate(var(--r, 0deg)); } }
 
-        /* ---------- Central plate + orbit ---------- */
         .lg-spin { animation: lgSpin 22s linear infinite; }
         .lg-spin-rev { animation: lgSpin 22s linear infinite reverse; }
         .lg-spin-slow { animation: lgSpin 40s linear infinite; }
@@ -162,14 +160,12 @@ export const Login = () => {
           100% { transform: scale(1.5); opacity: 0; }
         }
 
-        /* ---------- Steam / flame wiggle ---------- */
         .lg-flame { animation: lgFlame 1.4s ease-in-out infinite; transform-origin: bottom center; }
         @keyframes lgFlame {
           0%, 100% { transform: scale(1) rotate(-4deg); }
           50% { transform: scale(1.18) rotate(4deg); }
         }
 
-        /* ---------- Wave hand ---------- */
         .lg-wave { display: inline-block; transform-origin: 70% 70%; animation: lgWave 2.4s ease-in-out infinite; }
         @keyframes lgWave {
           0%, 60%, 100% { transform: rotate(0); }
@@ -178,7 +174,6 @@ export const Login = () => {
           50% { transform: rotate(10deg); }
         }
 
-        /* ---------- Shine on button ---------- */
         .lg-shine { position: relative; overflow: hidden; }
         .lg-shine::after {
           content: "";
@@ -191,7 +186,6 @@ export const Login = () => {
         .lg-shine:disabled::after { display: none; }
         @keyframes lgShine { 0% { left: -75%; } 55%, 100% { left: 130%; } }
 
-        /* ---------- Animated border glow on form card ---------- */
         .lg-card-glow::before {
           content: "";
           position: absolute; inset: -2px; z-index: -1;
@@ -204,7 +198,6 @@ export const Login = () => {
         @property --ang { syntax: '<angle>'; initial-value: 0deg; inherits: false; }
         @keyframes lgAngle { to { --ang: 360deg; } }
 
-        /* ---------- Dots ---------- */
         .lg-dots {
           background-image: radial-gradient(rgba(234,88,12,.2) 1.2px, transparent 1.2px);
           background-size: 22px 22px;
@@ -212,16 +205,12 @@ export const Login = () => {
         }
         @keyframes lgDots { to { background-position: 220px 220px; } }
 
-        /* ---------- Marquee ---------- */
-        .lg-marquee { display: flex; width: max-content; animation: lgMarquee 26s linear infinite; }
-        @keyframes lgMarquee { to { transform: translateX(-50%); } }
-
         @media (prefers-reduced-motion: reduce) {
           .lg-up, .lg-pop, .lg-slide-left { opacity: 1; animation: none; transform: none; }
           .lg-gradient-text, .lg-blob, .lg-float, .lg-float-2, .lg-float-3,
           .lg-spin, .lg-spin-rev, .lg-spin-slow, .lg-hero-food, .lg-pulse-ring,
           .lg-flame, .lg-wave, .lg-shine::after, .lg-card-glow::before,
-          .lg-dots, .lg-marquee { animation: none; }
+          .lg-dots { animation: none; }
           .lg-rise { display: none; }
         }
       `}</style>
@@ -293,23 +282,18 @@ export const Login = () => {
               className="lg-pop relative mt-10 h-80 w-full"
               style={{ "--d": "380ms" }}
             >
-              {/* Pulse rings */}
               <div className="absolute left-[8rem] top-1/2 -translate-y-1/2">
                 <div className="lg-pulse-ring absolute -inset-0 w-44 h-44 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-orange-400" />
                 <div className="lg-pulse-ring two absolute -inset-0 w-44 h-44 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-amber-400" />
               </div>
 
-              {/* Orbit area */}
               <div className="absolute left-[8rem] top-1/2 -translate-x-1/2 -translate-y-1/2 w-72 h-72">
-                {/* dashed ring */}
                 <div className="lg-spin-slow absolute inset-3 rounded-full border-2 border-dashed border-orange-300" />
 
-                {/* Center hero food */}
                 <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 grid place-items-center w-36 h-36 rounded-full bg-gradient-to-br from-orange-500 to-amber-400 shadow-2xl shadow-orange-500/40">
                   <span className="lg-hero-food text-7xl">🍔</span>
                 </div>
 
-                {/* Orbiting items */}
                 <div className="lg-spin absolute inset-0">
                   {ORBIT.map(({ e, a }) => (
                     <div
@@ -327,7 +311,6 @@ export const Login = () => {
                 </div>
               </div>
 
-              {/* Floating info chips */}
               <div
                 className="lg-float absolute right-0 top-4 flex items-center gap-3 bg-white rounded-2xl border border-orange-100 shadow-2xl shadow-orange-900/10 px-4 py-3"
                 style={{ "--r": "3deg" }}
@@ -419,7 +402,6 @@ export const Login = () => {
             className="lg-pop lg-card-glow relative z-0 bg-white/95 backdrop-blur-xl rounded-[32px] border border-orange-100 shadow-2xl shadow-orange-900/10 p-7 sm:p-10"
             style={{ "--d": "150ms" }}
           >
-            {/* top accent */}
             <div className="absolute top-0 left-10 right-10 h-1 rounded-b-full bg-gradient-to-r from-orange-500 via-amber-400 to-orange-500" />
 
             <div className="mb-8">

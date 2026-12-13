@@ -19,9 +19,18 @@ const getStoredUser = () => {
   }
 };
 
+const getStoredToken = () => {
+  try {
+    return localStorage.getItem("token") || null;
+  } catch (error) {
+    return null;
+  }
+};
+
 const initialState = {
   user: getStoredUser(),
-  isAuthorized: !!getStoredUser(),
+  token: getStoredToken(),
+  isAuthorized: !!(getStoredUser() && getStoredToken()),
   loading: false,
   error: null,
   success: false,
@@ -43,6 +52,7 @@ const UserSlice = createSlice({
 
     logoutUser: (state) => {
       state.user = null;
+      state.token = null;
       state.isAuthorized = false;
       state.loading = false;
       state.error = null;
@@ -50,6 +60,7 @@ const UserSlice = createSlice({
       state.message = "";
 
       localStorage.removeItem("user");
+      localStorage.removeItem("token");
     },
   },
 
@@ -101,11 +112,14 @@ const UserSlice = createSlice({
         state.loading = false;
         state.success = true;
         state.user = action.payload.user;
+        state.token = action.payload.token || null;
         state.isAuthorized = true;
         state.message = action.payload.message;
 
-        // Save user data
-        localStorage.setItem("user", JSON.stringify(action.payload.user));//login ka data stire karta hai
+        localStorage.setItem("user", JSON.stringify(action.payload.user));
+        if (action.payload.token) {
+          localStorage.setItem("token", action.payload.token);
+        }
       })
       .addCase(loginThunk.rejected, (state, action) => {
         state.loading = false;
@@ -176,15 +190,23 @@ const UserSlice = createSlice({
       .addCase(logoutThunk.fulfilled, (state, action) => {
         state.loading = false;
         state.user = null;
+        state.token = null;
         state.isAuthorized = false;
         state.success = true;
         state.message = action.payload.message;
 
         localStorage.removeItem("user");
+        localStorage.removeItem("token");
       })
       .addCase(logoutThunk.rejected, (state, action) => {
         state.loading = false;
+        state.user = null;
+        state.token = null;
+        state.isAuthorized = false;
         state.error = action.payload;
+
+        localStorage.removeItem("user");
+        localStorage.removeItem("token");
       });
   },
 });

@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useMemo } from "react";
 import { useDispatch } from "react-redux";
 import { useNavigate, Link } from "react-router-dom";
 import { registerThunk } from "../../Store/User/UserApi";
@@ -24,9 +24,9 @@ import {
   ShieldCheck,
   Timer,
   Star,
+  Sparkles,
 } from "lucide-react";
 
-// Background mein upar uthte hue food emojis
 const PARTICLES = [
   { e: "🍕", left: "5%", dur: "17s", delay: "0s", size: "2rem" },
   { e: "🥤", left: "17%", dur: "21s", delay: "-7s", size: "1.6rem" },
@@ -38,7 +38,6 @@ const PARTICLES = [
   { e: "🍰", left: "94%", dur: "24s", delay: "-5s", size: "1.9rem" },
 ];
 
-// Center ke around ghoomte hue items
 const ORBIT = [
   { e: "🥤", a: 0 },
   { e: "🍟", a: 72 },
@@ -85,6 +84,28 @@ export const Register = () => {
     });
   };
 
+  const passScore = useMemo(() => {
+    const p = formData.password;
+    let s = 0;
+    if (p.length >= 6) s++;
+    if (/[A-Z]/.test(p)) s++;
+    if (/\d/.test(p)) s++;
+    if (/[^A-Za-z0-9]/.test(p)) s++;
+    return s;
+  }, [formData.password]);
+
+  const strengthMeta = useMemo(() => {
+    if (!formData.password)
+      return { label: "", bar: "bg-orange-100", text: "" };
+    if (passScore <= 1)
+      return { label: "Weak", bar: "bg-red-500", text: "text-red-600" };
+    if (passScore === 2)
+      return { label: "Fair", bar: "bg-orange-500", text: "text-orange-600" };
+    if (passScore === 3)
+      return { label: "Good", bar: "bg-amber-500", text: "text-amber-600" };
+    return { label: "Strong", bar: "bg-emerald-500", text: "text-emerald-600" };
+  }, [formData.password, passScore]);
+
   const handleSubmit = async (e) => {
     e.preventDefault();
 
@@ -116,7 +137,7 @@ export const Register = () => {
         },
       });
     } catch (error) {
-      toast.error(error || "Registration failed");
+      toast.error(typeof error === "string" ? error : "Registration failed");
     } finally {
       setLoading(false);
     }
@@ -126,7 +147,7 @@ export const Register = () => {
   const passOk = formData.password.length >= 6;
 
   const inputClass =
-    "w-full bg-[#fff6ec] border border-orange-100 rounded-2xl py-3.5 pl-12 text-[#2b1608] text-sm placeholder:text-[#b8998a] outline-none transition-all duration-300 hover:border-orange-300 focus:bg-white focus:border-orange-500 focus:ring-4 focus:ring-orange-100 focus:-translate-y-0.5 focus:shadow-lg focus:shadow-orange-500/10";
+    "w-full bg-[#fff6ec] border border-orange-100 rounded-2xl py-3.5 pl-12 text-[#2b1608] text-sm font-medium placeholder:text-[#b8998a] outline-none transition-all duration-300 hover:border-orange-300 focus:bg-white focus:border-orange-500 focus:ring-4 focus:ring-orange-100 focus:-translate-y-0.5 focus:shadow-lg focus:shadow-orange-500/10";
 
   const iconClass =
     "absolute left-4 top-1/2 -translate-y-1/2 text-[#c4a592] group-focus-within:text-orange-500 group-focus-within:scale-110 transition-all duration-300 pointer-events-none";
@@ -139,12 +160,11 @@ export const Register = () => {
   return (
     <div className="rg-body relative min-h-screen overflow-hidden bg-[#fffaf5] text-[#2b1608]">
       <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap');
+        @import url('https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
 
         .rg-body { font-family: 'Plus Jakarta Sans', system-ui, sans-serif; }
         .rg-display { font-family: 'Bricolage Grotesque', 'Plus Jakarta Sans', system-ui, sans-serif; }
 
-        /* ---------- Entrances ---------- */
         .rg-up { opacity: 0; animation: rgUp .8s cubic-bezier(.2,.7,.2,1) forwards; animation-delay: var(--d, 0ms); }
         @keyframes rgUp { from { opacity: 0; transform: translateY(28px); } to { opacity: 1; transform: none; } }
 
@@ -157,7 +177,6 @@ export const Register = () => {
         .rg-check { animation: rgCheck .35s cubic-bezier(.3,1.6,.5,1) both; }
         @keyframes rgCheck { from { opacity: 0; transform: scale(.6); } to { opacity: 1; transform: none; } }
 
-        /* ---------- Animated gradient text ---------- */
         .rg-gradient-text {
           background: linear-gradient(90deg, #ea580c, #f59e0b, #e11d48, #ea580c);
           background-size: 250% 100%;
@@ -168,7 +187,6 @@ export const Register = () => {
         }
         @keyframes rgGradient { to { background-position: 250% 0; } }
 
-        /* ---------- Background blobs ---------- */
         .rg-blob { animation: rgBlob 14s ease-in-out infinite; }
         @keyframes rgBlob {
           0%, 100% { transform: translate(0,0) scale(1); }
@@ -176,7 +194,6 @@ export const Register = () => {
           66% { transform: translate(-30px,26px) scale(.92); }
         }
 
-        /* ---------- Rising food particles ---------- */
         .rg-rise {
           position: absolute; bottom: -3rem;
           opacity: 0;
@@ -191,13 +208,11 @@ export const Register = () => {
           100% { transform: translateY(-110vh) rotate(360deg); opacity: 0; }
         }
 
-        /* ---------- Floating ---------- */
         .rg-float { animation: rgFloat 5s ease-in-out infinite; }
         .rg-float-2 { animation: rgFloat 6.5s ease-in-out infinite reverse; }
         .rg-float-3 { animation: rgFloat 4.2s ease-in-out infinite; animation-delay: -1.5s; }
         @keyframes rgFloat { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-14px); } }
 
-        /* ---------- Central plate + orbit ---------- */
         .rg-spin { animation: rgSpin 22s linear infinite; }
         .rg-spin-rev { animation: rgSpin 22s linear infinite reverse; }
         .rg-spin-slow { animation: rgSpin 40s linear infinite; }
@@ -216,7 +231,6 @@ export const Register = () => {
           100% { transform: scale(1.5); opacity: 0; }
         }
 
-        /* ---------- Icon wiggles ---------- */
         .rg-tick { animation: rgTick 2s ease-in-out infinite; transform-origin: center; }
         @keyframes rgTick {
           0%, 100% { transform: rotate(0); }
@@ -224,7 +238,6 @@ export const Register = () => {
           75% { transform: rotate(12deg); }
         }
 
-        /* ---------- Wave emoji ---------- */
         .rg-wave { display: inline-block; transform-origin: 70% 70%; animation: rgWave 2.4s ease-in-out infinite; }
         @keyframes rgWave {
           0%, 60%, 100% { transform: rotate(0); }
@@ -233,7 +246,6 @@ export const Register = () => {
           50% { transform: rotate(10deg); }
         }
 
-        /* ---------- Shine on button ---------- */
         .rg-shine { position: relative; overflow: hidden; }
         .rg-shine::after {
           content: "";
@@ -246,7 +258,6 @@ export const Register = () => {
         .rg-shine:disabled::after { display: none; }
         @keyframes rgShine { 0% { left: -75%; } 55%, 100% { left: 130%; } }
 
-        /* ---------- Animated border glow on form card ---------- */
         .rg-card-glow::before {
           content: "";
           position: absolute; inset: -2px; z-index: -1;
@@ -259,7 +270,6 @@ export const Register = () => {
         @property --ang { syntax: '<angle>'; initial-value: 0deg; inherits: false; }
         @keyframes rgAngle { to { --ang: 360deg; } }
 
-        /* ---------- Dots ---------- */
         .rg-dots {
           background-image: radial-gradient(rgba(234,88,12,.2) 1.2px, transparent 1.2px);
           background-size: 22px 22px;
@@ -344,23 +354,18 @@ export const Register = () => {
               className="rg-pop relative mt-10 h-80 w-full"
               style={{ "--d": "380ms" }}
             >
-              {/* Pulse rings */}
               <div className="absolute left-[8rem] top-1/2 -translate-y-1/2">
                 <div className="rg-pulse-ring absolute -inset-0 w-44 h-44 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-orange-400" />
                 <div className="rg-pulse-ring two absolute -inset-0 w-44 h-44 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-amber-400" />
               </div>
 
-              {/* Orbit area */}
               <div className="absolute left-[8rem] top-1/2 -translate-x-1/2 -translate-y-1/2 w-72 h-72">
-                {/* dashed ring */}
                 <div className="rg-spin-slow absolute inset-3 rounded-full border-2 border-dashed border-orange-300" />
 
-                {/* Center hero food */}
                 <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 grid place-items-center w-36 h-36 rounded-full bg-gradient-to-br from-orange-500 to-amber-400 shadow-2xl shadow-orange-500/40">
                   <span className="rg-hero-food text-7xl">🍕</span>
                 </div>
 
-                {/* Orbiting items */}
                 <div className="rg-spin absolute inset-0">
                   {ORBIT.map(({ e, a }) => (
                     <div
@@ -378,7 +383,6 @@ export const Register = () => {
                 </div>
               </div>
 
-              {/* Floating info chips */}
               <div className="rg-float absolute right-0 top-4 rotate-[3deg] flex items-center gap-3 bg-white rounded-2xl border border-orange-100 shadow-2xl shadow-orange-900/10 px-4 py-3">
                 <span className="grid place-items-center w-10 h-10 rounded-xl bg-green-100 text-green-600">
                   <Timer size={20} className="rg-tick" />
@@ -434,7 +438,7 @@ export const Register = () => {
             type="button"
             onClick={() => navigate(-1)}
             style={{ "--d": "0ms" }}
-            className="rg-up group inline-flex items-center gap-2 text-[#6b4a35] hover:text-orange-600 font-semibold mb-6 transition"
+            className="rg-up group inline-flex items-center gap-2 text-[#6b4a35] hover:text-orange-600 font-semibold mb-6 transition cursor-pointer"
           >
             <span className="grid place-items-center w-9 h-9 rounded-full bg-white border border-orange-100 group-hover:bg-orange-500 group-hover:text-white group-hover:border-orange-500 group-hover:-translate-x-1 transition-all">
               <ArrowLeft size={17} />
@@ -465,14 +469,16 @@ export const Register = () => {
             className="rg-pop rg-card-glow relative z-0 bg-white/95 backdrop-blur-xl rounded-[32px] border border-orange-100 shadow-2xl shadow-orange-900/10 p-7 sm:p-9"
             style={{ "--d": "150ms" }}
           >
-            {/* top accent */}
             <div className="absolute top-0 left-10 right-10 h-1 rounded-b-full bg-gradient-to-r from-orange-500 via-amber-400 to-orange-500" />
 
             <div className="mb-6">
+              <div className="inline-flex items-center gap-1.5 rounded-full bg-orange-100/80 px-3 py-1 text-[11px] font-extrabold text-orange-700 mb-2.5">
+                <Sparkles size={12} /> Step 1 of 2 · Quick Sign Up
+              </div>
               <h2 className="rg-display text-3xl font-extrabold tracking-tight">
                 Create account <span className="rg-wave">🍽️</span>
               </h2>
-              <p className="text-[#8a6a52] mt-2 text-sm">
+              <p className="text-[#8a6a52] mt-1.5 text-sm">
                 Join CampusBite and enjoy delicious food.
               </p>
             </div>
@@ -540,7 +546,7 @@ export const Register = () => {
                   />
                   <span
                     className={`absolute right-4 top-1/2 -translate-y-1/2 inline-flex items-center gap-1 text-xs font-bold ${
-                      phoneOk ? "text-green-600" : "text-[#c4a592]"
+                      phoneOk ? "text-emerald-600" : "text-[#c4a592]"
                     }`}
                   >
                     {phoneOk && <Check size={13} className="rg-check" />}
@@ -568,7 +574,7 @@ export const Register = () => {
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 grid place-items-center w-8 h-8 rounded-full text-[#c4a592] hover:text-orange-600 hover:bg-orange-50 hover:scale-110 active:scale-90 transition"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 grid place-items-center w-8 h-8 rounded-full text-[#c4a592] hover:text-orange-600 hover:bg-orange-50 hover:scale-110 active:scale-90 transition cursor-pointer"
                     aria-label={
                       showPassword ? "Hide password" : "Show password"
                     }
@@ -578,14 +584,31 @@ export const Register = () => {
                 </div>
 
                 {formData.password && (
-                  <p
-                    className={`rg-check flex items-center gap-1.5 text-xs font-semibold mt-2 ${
-                      passOk ? "text-green-600" : "text-[#b8998a]"
-                    }`}
-                  >
-                    {passOk ? <Check size={13} /> : <X size={13} />}
-                    At least 6 characters
-                  </p>
+                  <div className="rg-check mt-2.5 space-y-1.5">
+                    <div className="flex items-center gap-1.5">
+                      {[1, 2, 3, 4].map((i) => (
+                        <div
+                          key={i}
+                          className={`h-1.5 flex-1 rounded-full transition-all duration-300 ${
+                            i <= passScore ? strengthMeta.bar : "bg-orange-100"
+                          }`}
+                        />
+                      ))}
+                    </div>
+                    <div className="flex items-center justify-between text-xs font-semibold">
+                      <span
+                        className={`flex items-center gap-1 ${
+                          passOk ? "text-emerald-600" : "text-[#b8998a]"
+                        }`}
+                      >
+                        {passOk ? <Check size={13} /> : <X size={13} />}
+                        At least 6 characters
+                      </span>
+                      <span className={`font-extrabold ${strengthMeta.text}`}>
+                        {strengthMeta.label}
+                      </span>
+                    </div>
+                  </div>
                 )}
               </div>
 
@@ -603,7 +626,7 @@ export const Register = () => {
                           setFormData({ ...formData, role: value })
                         }
                         aria-pressed={active}
-                        className={`group flex items-center justify-center gap-2 py-3 rounded-2xl border text-sm font-bold transition-all duration-300 active:scale-95 ${
+                        className={`group flex items-center justify-center gap-2 py-3 rounded-2xl border text-sm font-bold transition-all duration-300 active:scale-95 cursor-pointer ${
                           active
                             ? "bg-gradient-to-r from-orange-600 to-amber-500 text-white border-transparent shadow-lg shadow-orange-500/30 scale-[1.04]"
                             : "bg-[#fff6ec] border-orange-100 text-[#4a2a14] hover:border-orange-400 hover:-translate-y-1 hover:shadow-md hover:shadow-orange-500/10"
@@ -625,7 +648,7 @@ export const Register = () => {
                 <button
                   type="submit"
                   disabled={loading}
-                  className="rg-shine group w-full flex items-center justify-center gap-2 bg-gradient-to-r from-orange-600 via-amber-500 to-orange-600 bg-[length:200%_100%] hover:bg-right hover:-translate-y-1 hover:shadow-orange-500/50 active:scale-[0.97] disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:translate-y-0 disabled:active:scale-100 text-white font-bold py-4 rounded-2xl shadow-xl shadow-orange-500/30 transition-all duration-500"
+                  className="rg-shine group w-full flex items-center justify-center gap-2 bg-gradient-to-r from-orange-600 via-amber-500 to-orange-600 bg-[length:200%_100%] hover:bg-right hover:-translate-y-1 hover:shadow-orange-500/50 active:scale-[0.97] disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:translate-y-0 disabled:active:scale-100 text-white font-bold py-4 rounded-2xl shadow-xl shadow-orange-500/30 transition-all duration-500 cursor-pointer"
                 >
                   {loading ? (
                     <>

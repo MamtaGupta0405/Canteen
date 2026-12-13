@@ -6,4 +6,16 @@ const axiosInstance = axios.create({
   withCredentials: true,
 });
 
+// Har request ke saath localStorage se token attach karega (cross-domain / cookie block fallback)
+axiosInstance.interceptors.request.use(
+  (config) => {
+    const token = localStorage.getItem("token");
+    if (token) {
+      config.headers.Authorization = `Bearer ${token}`;
+    }
+    return config;
+  },
+  (error) => Promise.reject(error),
+);
+
 export default axiosInstance;
