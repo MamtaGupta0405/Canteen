@@ -13,7 +13,7 @@ export const getConfirmedBookings = async (req, res) => {
       bookingStatus: { $in: ACTIVE_STATUSES },
     })
       .populate("userId", "name email contactNumber")
-      .populate("products.productId", "productName image category")
+      .populate("products.productId", "productName image category prepTime")
       .sort({ createdAt: 1 }); // purana order pehle (kitchen queue)
 
     return res.status(200).json({
@@ -49,13 +49,13 @@ export const completeBooking = async (req, res) => {
       });
     }
 
-    // Update booking status
+    // Update booking status & completedAt
     booking.bookingStatus = "completed";
     booking.completedAt = new Date();
 
     await booking.save();
 
-    // Calculate deletion time
+    // Calculate deletion time (24 hours later)
     const deleteAfter = new Date(
       booking.completedAt.getTime() + 24 * 60 * 60 * 1000,
     );
@@ -65,7 +65,6 @@ export const completeBooking = async (req, res) => {
 
     if (booking.userId?.email) {
       const userName = booking.userId.name || "Customer";
-
       const subject = "CampusBite - Your Order is Completed";
 
       const productDetails = booking.products
@@ -134,7 +133,7 @@ export const getBookingByToken = async (req, res) => {
       bookingToken,
     })
       .populate("userId", "name email contactNumber")
-      .populate("products.productId", "productName image category");
+      .populate("products.productId", "productName image category prepTime");
 
     if (!booking) {
       return res.status(404).json({
@@ -143,18 +142,12 @@ export const getBookingByToken = async (req, res) => {
       });
     }
 
-    // Check token expiry after completion
-    if (booking.bookingStatus === "completed") {
-      if (!booking.completedAt) {
-        return res.status(404).json({
-          success: false,
-          message: "Booking completion date not found",
-        });
-      }
-
+    // Check token expiry after completion (24 hours)
+    if (booking.bookingStatus === "completed" && booking.completedAt) {
       const expiryTime = booking.completedAt.getTime() + 24 * 60 * 60 * 1000;
 
       if (Date.now() >= expiryTime) {
+        await BookingModel.deleteOne({ _id: booking._id });
         return res.status(404).json({
           success: false,
           message: "Booking token has expired",

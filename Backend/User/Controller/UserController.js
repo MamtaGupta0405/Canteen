@@ -8,10 +8,10 @@ import { randomInt } from "crypto";
 
 const escapeHtml = (str = "") =>
   String(str)
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;");
+    .replace(/&/g, "&")
+    .replace(/</g, "<")
+    .replace(/>/g, ">")
+    .replace(/"/g, "&" + "quot;");
 
 const otpEmail = ({ name, otp, type = "register" }) => {
   const isReset = type === "reset";
@@ -245,8 +245,8 @@ const getCookieOptions = () => {
   const isProd = process.env.NODE_ENV === "production";
   return {
     httpOnly: true,
-    secure: isProd, // sameSite "none" ke liye secure zaroori hai
-    sameSite: isProd ? "none" : "lax", // cross-domain cookie allow
+    secure: isProd,
+    sameSite: isProd ? "none" : "lax",
     path: "/",
   };
 };
@@ -309,6 +309,7 @@ export const login = async (req, res) => {
     return res.status(200).json({
       success: true,
       message: "Login successful",
+      token,
       user: {
         id: user._id,
         name: user.name,
