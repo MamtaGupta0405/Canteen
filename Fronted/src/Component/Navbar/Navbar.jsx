@@ -5,6 +5,26 @@ import { Link, useNavigate, useLocation } from "react-router-dom";
 import { Auth } from "../Auth/Auth";
 import { getCartThunk } from "../../Store/AddToCard/CartApi";
 
+// Search bar ke andar kisi bhi element pe focus border/outline/ring nahi aayega
+const searchStyles = `
+  .nav-search *,
+  .nav-search *:focus,
+  .nav-search *:focus-visible,
+  .nav-search *:active {
+    outline: none !important;
+    box-shadow: none !important;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .nav-search input,
+  .nav-search input:focus,
+  .nav-search input:focus-visible {
+    border: 0 !important;
+    background: transparent !important;
+    -webkit-appearance: none;
+    appearance: none;
+  }
+`;
+
 export const Navbar = () => {
   const dispatch = useDispatch();
   const navigate = useNavigate();
@@ -49,7 +69,7 @@ export const Navbar = () => {
   const renderSearchForm = (className = "") => (
     <form
       onSubmit={handleSearch}
-      className={`group flex items-center bg-white rounded-xl pl-3 sm:pl-4 pr-1.5 py-1 sm:py-1.5 border border-gray-200 shadow-sm transition-all duration-200 hover:border-gray-300 focus-within:border-orange-500 focus-within:ring-4 focus-within:ring-orange-500/10 ${className}`}
+      className={`nav-search group flex items-center bg-white rounded-xl pl-3 sm:pl-4 pr-1.5 py-1 sm:py-1.5 border border-gray-200 transition-colors duration-200 hover:border-gray-300 focus-within:border-orange-500 ${className}`}
     >
       <button
         type="submit"
@@ -64,7 +84,7 @@ export const Navbar = () => {
         placeholder="Search food, snacks, drinks..."
         value={search}
         onChange={(e) => setSearch(e.target.value)}
-        className="w-full min-w-0 bg-transparent outline-none px-2.5 sm:px-3 py-1 text-xs sm:text-sm text-gray-800 placeholder:text-gray-400"
+        className="w-full min-w-0 px-2.5 sm:px-3 py-1 text-xs sm:text-sm text-gray-800 placeholder:text-gray-400"
       />
 
       {search && (
@@ -95,6 +115,8 @@ export const Navbar = () => {
           : "bg-white/85"
       }`}
     >
+      <style>{searchStyles}</style>
+
       {/* Top accent line */}
       <div className="h-[3px] w-full bg-gradient-to-r from-orange-500 via-amber-400 to-rose-500" />
 

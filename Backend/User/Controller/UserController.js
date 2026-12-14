@@ -4,6 +4,35 @@ import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
 import { randomInt } from "crypto";
 
+const MAX_FAILED_ATTEMPTS = 5;
+const ATTEMPT_WINDOW_MS = 5 * 60 * 1000; // 5 minutes
+const BAN_DURATION_MS = 60 * 60 * 1000; // 1 hour
+
+// Remaining time ko readable format mein dikhane ke liye (e.g. "59 min 42 sec" + unlock time)
+const formatBlockMessage = (blockedUntil, label = "Account") => {
+  const unlockDate = new Date(blockedUntil);
+  const remainingMs = Math.max(0, unlockDate.getTime() - Date.now());
+  const totalSec = Math.ceil(remainingMs / 1000);
+  const mins = Math.floor(totalSec / 60);
+  const secs = totalSec % 60;
+
+  const durationText =
+    mins > 0 ? `${mins} min${secs > 0 ? ` ${secs} sec` : ""}` : `${secs} sec`;
+
+  const unlockTime = unlockDate.toLocaleTimeString("en-IN", {
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: true,
+  });
+
+  return `${label} is blocked for ${durationText} (try again after ${unlockTime}).`;
+};
+
+const formatAttemptInfo = (attemptsUsed) => {
+  const attemptsLeft = Math.max(0, MAX_FAILED_ATTEMPTS - attemptsUsed);
+  return `Attempt ${attemptsUsed}/${MAX_FAILED_ATTEMPTS} (${attemptsLeft} attempt(s) left within 5 minutes).`;
+};
+
 // ================= EMAIL TEMPLATE =================
 
 const escapeHtml = (str = "") =>
@@ -264,13 +293,41 @@ export const login = async (req, res) => {
       });
     }
 
-    const user = await UserModel.findOne({ email });
+    const normalizedEmail = String(email).trim().toLowerCase();
+    const user = await UserModel.findOne({ email: normalizedEmail });
 
     if (!user) {
       return res.status(404).json({
         success: false,
         message: "User not found",
       });
+    }
+
+    const now = Date.now();
+
+    if (
+      user.loginBlockedUntil &&
+      new Date(user.loginBlockedUntil).getTime() > now
+    ) {
+      return res.status(429).json({
+        success: false,
+        attemptsUsed: MAX_FAILED_ATTEMPTS,
+        attemptsLeft: 0,
+        blockedUntil: user.loginBlockedUntil,
+        message: formatBlockMessage(
+          user.loginBlockedUntil,
+          `Attempts ${MAX_FAILED_ATTEMPTS}/${MAX_FAILED_ATTEMPTS} used. This account`,
+        ),
+      });
+    }
+
+    if (
+      user.loginBlockedUntil &&
+      new Date(user.loginBlockedUntil).getTime() <= now
+    ) {
+      user.failedLoginAttempts = 0;
+      user.firstFailedLoginAt = null;
+      user.loginBlockedUntil = null;
     }
 
     if (!user.isVerified) {
@@ -283,10 +340,58 @@ export const login = async (req, res) => {
     const isMatch = await bcrypt.compare(password, user.password);
 
     if (!isMatch) {
+      const firstAttemptMs = user.firstFailedLoginAt
+        ? new Date(user.firstFailedLoginAt).getTime()
+        : null;
+
+      if (!firstAttemptMs || now - firstAttemptMs > ATTEMPT_WINDOW_MS) {
+        user.failedLoginAttempts = 1;
+        user.firstFailedLoginAt = new Date(now);
+        user.loginBlockedUntil = null;
+      } else {
+        user.failedLoginAttempts = (user.failedLoginAttempts || 0) + 1;
+      }
+
+      const attemptsUsed = user.failedLoginAttempts;
+
+      if (attemptsUsed >= MAX_FAILED_ATTEMPTS) {
+        const blockedUntil = new Date(now + BAN_DURATION_MS);
+        user.loginBlockedUntil = blockedUntil;
+        user.failedLoginAttempts = 0;
+        user.firstFailedLoginAt = null;
+        await user.save();
+
+        return res.status(429).json({
+          success: false,
+          attemptsUsed: MAX_FAILED_ATTEMPTS,
+          attemptsLeft: 0,
+          blockedUntil,
+          message: formatBlockMessage(
+            blockedUntil,
+            `Attempt ${MAX_FAILED_ATTEMPTS}/${MAX_FAILED_ATTEMPTS} failed within 5 minutes. This account`,
+          ),
+        });
+      }
+
+      await user.save();
+
       return res.status(401).json({
         success: false,
-        message: "Invalid email or password",
+        attemptsUsed,
+        attemptsLeft: MAX_FAILED_ATTEMPTS - attemptsUsed,
+        message: `Invalid email or password. ${formatAttemptInfo(attemptsUsed)}`,
       });
+    }
+
+    if (
+      user.failedLoginAttempts > 0 ||
+      user.firstFailedLoginAt ||
+      user.loginBlockedUntil
+    ) {
+      user.failedLoginAttempts = 0;
+      user.firstFailedLoginAt = null;
+      user.loginBlockedUntil = null;
+      await user.save();
     }
 
     const token = jwt.sign(
@@ -339,8 +444,9 @@ export const forgotPassword = async (req, res) => {
       });
     }
 
+    const normalizedEmail = String(email).trim().toLowerCase();
     const user = await UserModel.findOne({
-      email,
+      email: normalizedEmail,
       isVerified: true,
     });
 
@@ -348,6 +454,66 @@ export const forgotPassword = async (req, res) => {
       return res.status(404).json({
         success: false,
         message: "Verified user not found",
+      });
+    }
+
+    const now = Date.now();
+
+    if (
+      user.forgotPasswordBlockedUntil &&
+      new Date(user.forgotPasswordBlockedUntil).getTime() > now
+    ) {
+      return res.status(429).json({
+        success: false,
+        attemptsUsed: MAX_FAILED_ATTEMPTS,
+        attemptsLeft: 0,
+        blockedUntil: user.forgotPasswordBlockedUntil,
+        message: formatBlockMessage(
+          user.forgotPasswordBlockedUntil,
+          `Attempts ${MAX_FAILED_ATTEMPTS}/${MAX_FAILED_ATTEMPTS} used. Password reset for this account`,
+        ),
+      });
+    }
+
+    if (
+      user.forgotPasswordBlockedUntil &&
+      new Date(user.forgotPasswordBlockedUntil).getTime() <= now
+    ) {
+      user.forgotPasswordAttempts = 0;
+      user.firstForgotPasswordAt = null;
+      user.forgotPasswordBlockedUntil = null;
+    }
+
+    const firstAttemptMs = user.firstForgotPasswordAt
+      ? new Date(user.firstForgotPasswordAt).getTime()
+      : null;
+
+    if (!firstAttemptMs || now - firstAttemptMs > ATTEMPT_WINDOW_MS) {
+      user.forgotPasswordAttempts = 1;
+      user.firstForgotPasswordAt = new Date(now);
+      user.forgotPasswordBlockedUntil = null;
+    } else {
+      user.forgotPasswordAttempts = (user.forgotPasswordAttempts || 0) + 1;
+    }
+
+    const attemptsUsed = user.forgotPasswordAttempts;
+
+    if (attemptsUsed > MAX_FAILED_ATTEMPTS) {
+      const blockedUntil = new Date(now + BAN_DURATION_MS);
+      user.forgotPasswordBlockedUntil = blockedUntil;
+      user.forgotPasswordAttempts = 0;
+      user.firstForgotPasswordAt = null;
+      await user.save();
+
+      return res.status(429).json({
+        success: false,
+        attemptsUsed: MAX_FAILED_ATTEMPTS,
+        attemptsLeft: 0,
+        blockedUntil,
+        message: formatBlockMessage(
+          blockedUntil,
+          `Limit ${MAX_FAILED_ATTEMPTS}/${MAX_FAILED_ATTEMPTS} exceeded within 5 minutes. Password reset for this account`,
+        ),
       });
     }
 
@@ -359,7 +525,7 @@ export const forgotPassword = async (req, res) => {
     await user.save();
 
     const result = await sendEmail(
-      email,
+      normalizedEmail,
       "CampusBite Password Reset OTP",
       `Hello ${user.name}, your password reset OTP is ${otp}. Valid for 2 minutes.`,
       otpEmail({ name: user.name, otp, type: "reset" }),
@@ -378,7 +544,9 @@ export const forgotPassword = async (req, res) => {
 
     return res.status(200).json({
       success: true,
-      message: "Password reset OTP sent successfully",
+      attemptsUsed,
+      attemptsLeft: MAX_FAILED_ATTEMPTS - attemptsUsed,
+      message: `Password reset OTP sent successfully. ${formatAttemptInfo(attemptsUsed)}`,
     });
   } catch (error) {
     return res.status(500).json({
@@ -408,8 +576,9 @@ export const resetPassword = async (req, res) => {
       });
     }
 
+    const normalizedEmail = String(email).trim().toLowerCase();
     const user = await UserModel.findOne({
-      email,
+      email: normalizedEmail,
       isVerified: true,
     });
 
@@ -420,10 +589,65 @@ export const resetPassword = async (req, res) => {
       });
     }
 
+    const now = Date.now();
+
+    if (
+      user.forgotPasswordBlockedUntil &&
+      new Date(user.forgotPasswordBlockedUntil).getTime() > now
+    ) {
+      return res.status(429).json({
+        success: false,
+        attemptsUsed: MAX_FAILED_ATTEMPTS,
+        attemptsLeft: 0,
+        blockedUntil: user.forgotPasswordBlockedUntil,
+        message: formatBlockMessage(
+          user.forgotPasswordBlockedUntil,
+          `Attempts ${MAX_FAILED_ATTEMPTS}/${MAX_FAILED_ATTEMPTS} used. Password reset for this account`,
+        ),
+      });
+    }
+
     if (!isOtpMatch(user.otp, otp)) {
+      const firstAttemptMs = user.firstForgotPasswordAt
+        ? new Date(user.firstForgotPasswordAt).getTime()
+        : null;
+
+      if (!firstAttemptMs || now - firstAttemptMs > ATTEMPT_WINDOW_MS) {
+        user.forgotPasswordAttempts = 1;
+        user.firstForgotPasswordAt = new Date(now);
+        user.forgotPasswordBlockedUntil = null;
+      } else {
+        user.forgotPasswordAttempts = (user.forgotPasswordAttempts || 0) + 1;
+      }
+
+      const attemptsUsed = user.forgotPasswordAttempts;
+
+      if (attemptsUsed >= MAX_FAILED_ATTEMPTS) {
+        const blockedUntil = new Date(now + BAN_DURATION_MS);
+        user.forgotPasswordBlockedUntil = blockedUntil;
+        user.forgotPasswordAttempts = 0;
+        user.firstForgotPasswordAt = null;
+        await user.save();
+
+        return res.status(429).json({
+          success: false,
+          attemptsUsed: MAX_FAILED_ATTEMPTS,
+          attemptsLeft: 0,
+          blockedUntil,
+          message: formatBlockMessage(
+            blockedUntil,
+            `Attempt ${MAX_FAILED_ATTEMPTS}/${MAX_FAILED_ATTEMPTS} failed within 5 minutes. Password reset for this account`,
+          ),
+        });
+      }
+
+      await user.save();
+
       return res.status(400).json({
         success: false,
-        message: "Invalid OTP",
+        attemptsUsed,
+        attemptsLeft: MAX_FAILED_ATTEMPTS - attemptsUsed,
+        message: `Invalid OTP. ${formatAttemptInfo(attemptsUsed)}`,
       });
     }
 
@@ -437,6 +661,13 @@ export const resetPassword = async (req, res) => {
     user.password = await bcrypt.hash(newPassword, 10);
     user.otp = null;
     user.otpExpire = null;
+
+    user.forgotPasswordAttempts = 0;
+    user.firstForgotPasswordAt = null;
+    user.forgotPasswordBlockedUntil = null;
+    user.failedLoginAttempts = 0;
+    user.firstFailedLoginAt = null;
+    user.loginBlockedUntil = null;
 
     await user.save();
 

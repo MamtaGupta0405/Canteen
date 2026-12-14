@@ -14,7 +14,10 @@ import {
   FaHeart,
 } from "react-icons/fa";
 
-import { Link } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
+
+// Jis route par HeroProduct render hota hai, wo yahan likho
+const MENU_PATH = "/";
 
 const MARQUEE_ITEMS = [
   "🍔 Burgers",
@@ -48,14 +51,14 @@ const quickLinks = [
   { to: "/", label: "Home", icon: FaHome },
   { to: "/about", label: "About Us", icon: FaInfoCircle },
   { to: "/contact", label: "Contact Us", icon: FaPhoneAlt },
-  { to: "/product", label: "Our Menu", icon: FaUtensils },
+  { to: "/", label: "Our Menu", icon: FaUtensils },
 ];
 
 const categories = [
-  { to: "/breakfast", label: "Breakfast", emoji: "🥞" },
-  { to: "/meals", label: "Meals", emoji: "🍛" },
-  { to: "/snacks", label: "Snacks", emoji: "🍟" },
-  { to: "/desserts", label: "Desserts", emoji: "🍰" },
+  { id: "breakfast", label: "Breakfast", emoji: "🥞" },
+  { id: "meals", label: "Meals", emoji: "🍛" },
+  { id: "snacks", label: "Snacks", emoji: "🍟" },
+  { id: "desserts", label: "Desserts", emoji: "🍰" },
 ];
 
 const contacts = [
@@ -68,6 +71,8 @@ const contacts = [
 export const Footer = () => {
   const ref = useRef(null);
   const [visible, setVisible] = useState(false);
+  const { pathname } = useLocation();
+  const navigate = useNavigate();
 
   // Footer screen par aate hi entrance animation chalao
   useEffect(() => {
@@ -94,6 +99,16 @@ export const Footer = () => {
   }, []);
 
   const scrollTop = () => window.scrollTo({ top: 0, behavior: "smooth" });
+
+  const goToSection = (id) => {
+    if (pathname === MENU_PATH) {
+      document
+        .getElementById(id)
+        ?.scrollIntoView({ behavior: "smooth", block: "start" });
+    } else {
+      navigate(MENU_PATH, { state: { scrollTo: id } });
+    }
+  };
 
   return (
     <footer
@@ -304,6 +319,7 @@ export const Footer = () => {
                 <li key={to}>
                   <Link
                     to={to}
+                    onClick={scrollTop}
                     className="group inline-flex items-center gap-3 text-[#c9ad98] hover:text-white hover:translate-x-1.5 transition-all duration-300"
                   >
                     <span className="grid place-items-center w-8 h-8 rounded-xl bg-white/5 text-orange-400 group-hover:bg-orange-500 group-hover:text-white group-hover:rotate-12 transition-all duration-300">
@@ -324,17 +340,18 @@ export const Footer = () => {
             </h3>
 
             <ul className="space-y-3.5 text-sm">
-              {categories.map(({ to, label, emoji }) => (
-                <li key={to}>
-                  <Link
-                    to={to}
-                    className="group inline-flex items-center gap-3 text-[#c9ad98] hover:text-white hover:translate-x-1.5 transition-all duration-300"
+              {categories.map(({ id, label, emoji }) => (
+                <li key={id}>
+                  <button
+                    type="button"
+                    onClick={() => goToSection(id)}
+                    className="group inline-flex items-center gap-3 cursor-pointer text-[#c9ad98] hover:text-white hover:translate-x-1.5 transition-all duration-300"
                   >
                     <span className="grid place-items-center w-8 h-8 rounded-xl bg-white/5 text-base group-hover:bg-orange-500/20 group-hover:scale-125 group-hover:-rotate-12 transition-all duration-300">
                       {emoji}
                     </span>
                     <span className="ft-link">{label}</span>
-                  </Link>
+                  </button>
                 </li>
               ))}
             </ul>

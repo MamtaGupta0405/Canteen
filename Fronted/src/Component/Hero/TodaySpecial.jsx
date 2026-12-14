@@ -3,10 +3,29 @@ import { useSelector } from "react-redux";
 import { FaStar } from "react-icons/fa";
 import { HeroProductCard } from "./HeroProductCard";
 
+const ITEM_COUNT = 10;
+const ONE_DAY = 24 * 60 * 60 * 1000;
+const STORAGE_KEY = "todaySpecial";
+
+const shuffle = (list) => {
+  const result = [...list];
+
+  for (let i = result.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [result[i], result[j]] = [result[j], result[i]];
+  }
+
+  return result;
+};
+
+const isFeatured = (product) =>
+  product.isFeatured === true || product.isFeatured === "true";
+
 export const TodaySpecial = () => {
   const { products = [] } = useSelector((state) => state.ProductReducer);
 
   const [specialProducts, setSpecialProducts] = useState([]);
+  const [refreshKey, setRefreshKey] = useState(0);
 
   const sliderRef = useRef(null);
   const trackRef = useRef(null);
@@ -38,73 +57,62 @@ export const TodaySpecial = () => {
     track.style.transform = `translate3d(${-newOffset}px, 0, 0)`;
   };
 
-  // GET SPECIAL PRODUCTS
+  // GET SPECIAL PRODUCTS (10 items, har 24 ghante me naye)
   useEffect(() => {
     if (!products || products.length === 0) return;
 
-    // FEATURED PRODUCTS
-    const featuredProducts = products.filter(
-      (product) => product.isFeatured === true || product.isFeatured === "true",
-    );
-
-    // FALLBACK TO ALL PRODUCTS
-    const availableProducts =
-      featuredProducts.length > 0 ? featuredProducts : products;
-
     const currentTime = Date.now();
+    const total = Math.min(ITEM_COUNT, products.length);
 
     let savedData = null;
 
     try {
-      savedData = JSON.parse(localStorage.getItem("todaySpecial"));
+      savedData = JSON.parse(localStorage.getItem(STORAGE_KEY));
     } catch (error) {
-      localStorage.removeItem("todaySpecial");
+      localStorage.removeItem(STORAGE_KEY);
     }
 
-    // CHECK 24 HOURS
-    if (savedData && savedData.timestamp && savedData.ids) {
-      const isValid = currentTime - savedData.timestamp < 24 * 60 * 60 * 1000;
+    let selectedProducts = [];
+    let timestamp = currentTime;
 
-      const selectedProducts = savedData.ids
-        .map((id) => availableProducts.find((product) => product._id === id))
+    // 24 ghante ke andar ho to wahi items dikhao
+    if (savedData?.ids && currentTime - savedData.timestamp < ONE_DAY) {
+      const restored = savedData.ids
+        .map((id) => products.find((product) => product._id === id))
         .filter(Boolean);
 
-      if (
-        isValid &&
-        selectedProducts.length === savedData.ids.length &&
-        selectedProducts.length > 0
-      ) {
-        setSpecialProducts(selectedProducts);
-        return;
+      if (restored.length === total) {
+        selectedProducts = restored;
+        timestamp = savedData.timestamp;
       }
     }
 
-    // RANDOM SHUFFLE
-    const shuffledProducts = [...availableProducts];
+    // Warna naye random items chuno
+    if (selectedProducts.length === 0) {
+      const featured = shuffle(products.filter(isFeatured));
+      const others = shuffle(products.filter((p) => !isFeatured(p)));
 
-    for (let i = shuffledProducts.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
+      selectedProducts = [...featured, ...others].slice(0, total);
 
-      [shuffledProducts[i], shuffledProducts[j]] = [
-        shuffledProducts[j],
-        shuffledProducts[i],
-      ];
+      localStorage.setItem(
+        STORAGE_KEY,
+        JSON.stringify({
+          timestamp,
+          ids: selectedProducts.map((product) => product._id),
+        }),
+      );
     }
 
-    // SELECT RANDOM 4
-    const selectedProducts = shuffledProducts.slice(0, 4);
+    setSpecialProducts(selectedProducts);
 
-    // SAVE LOCAL STORAGE
-    localStorage.setItem(
-      "todaySpecial",
-      JSON.stringify({
-        timestamp: currentTime,
-        ids: selectedProducts.map((product) => product._id),
-      }),
+    // Page khula rahe to bhi 24 ghante poore hote hi refresh ho
+    const timer = setTimeout(
+      () => setRefreshKey((key) => key + 1),
+      timestamp + ONE_DAY - currentTime + 1000,
     );
 
-    setSpecialProducts(selectedProducts);
-  }, [products]);
+    return () => clearTimeout(timer);
+  }, [products, refreshKey]);
 
   // RESET SLIDER
   useEffect(() => {

@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { useDispatch } from "react-redux";
+import { useLocation } from "react-router-dom";
 
 import { Breakfast } from "./Breakfast";
 import { Beverages } from "./Beverages";
@@ -269,10 +270,22 @@ const CategoryNav = () => {
 
 export const HeroProduct = () => {
   const dispatch = useDispatch();
+  const { state, key } = useLocation();
 
   useEffect(() => {
     dispatch(getCartThunk());
   }, [dispatch]);
+
+  // Footer se doosre page se aane par sahi section tak scroll karo
+  useEffect(() => {
+    if (!state?.scrollTo) return;
+
+    // Do baar scroll: data late load ho to position theek ho jaye
+    const timers = [100, 700].map((ms) =>
+      setTimeout(() => scrollToSection(state.scrollTo), ms),
+    );
+    return () => timers.forEach(clearTimeout);
+  }, [state, key]);
 
   return (
     <div className="cb-body w-full min-w-0 overflow-x-clip bg-[#fffaf7] text-[#3b2416]">

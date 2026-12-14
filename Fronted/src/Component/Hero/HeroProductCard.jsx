@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import {
   ShoppingCart,
@@ -21,16 +21,56 @@ import { addToCartThunk } from "../../Store/AddToCard/CartApi";
 const getErrorMessage = (error, fallback) =>
   typeof error === "string" ? error : error?.message || fallback;
 
+// Razorpay mobile pe sahi dikhe isliye viewport zaroori hai
+const ensureViewport = () => {
+  const content = "width=device-width, initial-scale=1";
+  let meta = document.querySelector('meta[name="viewport"]');
+  if (!meta) {
+    meta = document.createElement("meta");
+    meta.name = "viewport";
+    document.head.appendChild(meta);
+  }
+  meta.setAttribute("content", content);
+};
+
+// Razorpay SDK load karo (agar pehle se loaded nahi hai)
+const loadRazorpayScript = () =>
+  new Promise((resolve) => {
+    if (window.Razorpay) return resolve(true);
+
+    const existing = document.querySelector(
+      'script[src="https://checkout.razorpay.com/v1/checkout.js"]',
+    );
+    if (existing) {
+      existing.addEventListener("load", () => resolve(true));
+      existing.addEventListener("error", () => resolve(false));
+      return;
+    }
+
+    const script = document.createElement("script");
+    script.src = "https://checkout.razorpay.com/v1/checkout.js";
+    script.async = true;
+    script.onload = () => resolve(true);
+    script.onerror = () => resolve(false);
+    document.body.appendChild(script);
+  });
+
 export const HeroProductCard = ({ product }) => {
   const dispatch = useDispatch();
 
   const { likedProducts } = useSelector((state) => state.ProductReducer);
   const { cart } = useSelector((state) => state.CardReducer);
-  const { isAuthorized } = useSelector((state) => state.userReducer);
+  // NOTE: agar aapke reducer mein user ka naam alag hai (jaise userData / currentUser), to yahan badal do
+  const { isAuthorized, user } = useSelector((state) => state.userReducer);
 
   const [buying, setBuying] = useState(false);
   const [adding, setAdding] = useState(false);
   const [liking, setLiking] = useState(false);
+
+  useEffect(() => {
+    ensureViewport();
+    loadRazorpayScript();
+  }, []);
 
   const isLiked = likedProducts?.some((item) => item._id === product._id);
 
@@ -102,15 +142,20 @@ export const HeroProductCard = ({ product }) => {
     try {
       setBuying(true);
 
-      const order = await dispatch(
-        createRazorpayOrderThunk(product._id),
-      ).unwrap();
+      ensureViewport();
 
-      if (!window.Razorpay) {
-        toast.error("Razorpay SDK not loaded. Please refresh page.");
+      const sdkLoaded = await loadRazorpayScript();
+      if (!sdkLoaded || !window.Razorpay) {
+        toast.error(
+          "Razorpay SDK load nahi hua. Internet check karke retry karo.",
+        );
         setBuying(false);
         return;
       }
+
+      const order = await dispatch(
+        createRazorpayOrderThunk(product._id),
+      ).unwrap();
 
       const options = {
         key: order.key,
@@ -138,11 +183,23 @@ export const HeroProductCard = ({ product }) => {
           }
         },
 
+        // User ka data prefill (mobile pe typing kam padegi)
+        prefill: {
+          name: user?.name || user?.fullName || "",
+          email: user?.email || "",
+          contact: user?.phone || user?.mobile || "",
+        },
+
         modal: {
+          escape: false,
+          backdropclose: false,
+          confirm_close: true,
           ondismiss: function () {
             setBuying(false);
           },
         },
+
+        retry: { enabled: true },
 
         theme: { color: "#F97316" },
       };
@@ -162,7 +219,7 @@ export const HeroProductCard = ({ product }) => {
   };
 
   return (
-    <div className="group relative w-full h-full flex flex-col rounded-[28px] bg-white p-2.5 border border-orange-100 shadow-md shadow-orange-100/50 transition duration-300 hover:-translate-y-2 hover:shadow-2xl hover:shadow-orange-200/70 motion-reduce:transform-none">
+    <div className="group relative w-full h-full flex flex-col rounded-[28px] bg-white p-2.5 border border-orange-100 shadow-md shadow-orange-100/50 transition duration-300 md:hover:-translate-y-2 hover:shadow-2xl hover:shadow-orange-200/70 motion-reduce:transform-none">
       {/* IMAGE */}
       <div className="relative h-52 overflow-hidden rounded-[22px] bg-orange-50">
         <img

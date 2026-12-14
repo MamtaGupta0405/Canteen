@@ -41,11 +41,50 @@ const CELEBRATION_ICONS = [
   { e: "🍕", right: "10%", bottom: "14%", delay: "0.4s" },
 ];
 
+const RAZORPAY_SRC = "https://checkout.razorpay.com/v1/checkout.js";
+
+const getErrorMessage = (error, fallback) =>
+  typeof error === "string" ? error : error?.message || fallback;
+
+// Razorpay mobile pe sahi dikhe isliye viewport zaroori hai
+const ensureViewport = () => {
+  let meta = document.querySelector('meta[name="viewport"]');
+  if (!meta) {
+    meta = document.createElement("meta");
+    meta.name = "viewport";
+    document.head.appendChild(meta);
+  }
+  meta.setAttribute("content", "width=device-width, initial-scale=1");
+};
+
+// Razorpay SDK ek hi baar load karo
+const loadRazorpayScript = () =>
+  new Promise((resolve) => {
+    if (window.Razorpay) return resolve(true);
+
+    const existing = document.querySelector(`script[src="${RAZORPAY_SRC}"]`);
+    if (existing) {
+      existing.addEventListener("load", () => resolve(true));
+      existing.addEventListener("error", () => resolve(false));
+      return;
+    }
+
+    const script = document.createElement("script");
+    script.src = RAZORPAY_SRC;
+    script.async = true;
+    script.onload = () => resolve(true);
+    script.onerror = () => resolve(false);
+    document.body.appendChild(script);
+  });
+
 const styles = `
   @import url('https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
 
   .chk-body    { font-family: 'Plus Jakarta Sans', system-ui, sans-serif; }
   .chk-display { font-family: 'Bricolage Grotesque', 'Plus Jakarta Sans', system-ui, sans-serif; }
+
+  /* Razorpay popup hamesha sticky bars ke upar aaye */
+  .razorpay-container { z-index: 2147483647 !important; }
 
   @keyframes chkUp {
     from { opacity: 0; transform: translateY(24px) scale(.98); }
@@ -147,22 +186,9 @@ export const Checkout = () => {
   const [booking, setBooking] = useState(null);
   const [copied, setCopied] = useState(false);
 
-  const loadRazorpay = () => {
-    return new Promise((resolve) => {
-      if (window.Razorpay) {
-        resolve(true);
-        return;
-      }
-
-      const script = document.createElement("script");
-      script.src = "https://checkout.razorpay.com/v1/checkout.js";
-      script.onload = () => resolve(true);
-      script.onerror = () => resolve(false);
-      document.body.appendChild(script);
-    });
-  };
-
   useEffect(() => {
+    ensureViewport();
+    loadRazorpayScript();
     dispatch(getCartThunk());
   }, [dispatch]);
 
@@ -178,6 +204,8 @@ export const Checkout = () => {
   };
 
   const handlePayment = async () => {
+    if (loading) return;
+
     try {
       if (!cart || cart.length === 0) {
         toast.error("Your cart is empty");
@@ -186,8 +214,10 @@ export const Checkout = () => {
 
       setLoading(true);
 
-      const loaded = await loadRazorpay();
-      if (!loaded) {
+      ensureViewport();
+
+      const loaded = await loadRazorpayScript();
+      if (!loaded || !window.Razorpay) {
         toast.error("Razorpay SDK failed to load");
         setLoading(false);
         return;
@@ -229,17 +259,22 @@ export const Checkout = () => {
             toast.success("Payment successful! Booking confirmed.");
             dispatch(getCartThunk());
           } catch (error) {
-            toast.error(error || "Payment verification failed");
+            toast.error(getErrorMessage(error, "Payment verification failed"));
           } finally {
             setLoading(false);
           }
         },
 
         modal: {
+          escape: false,
+          backdropclose: false,
+          confirm_close: true,
           ondismiss: () => {
             setLoading(false);
           },
         },
+
+        retry: { enabled: true },
       };
 
       const razorpay = new window.Razorpay(options);
@@ -251,7 +286,7 @@ export const Checkout = () => {
 
       razorpay.open();
     } catch (error) {
-      toast.error(error || "Unable to start payment");
+      toast.error(getErrorMessage(error, "Unable to start payment"));
       setLoading(false);
     }
   };

@@ -37,6 +37,8 @@ const ORBIT_BADGES = [
   { icon: LockOpen, a: 270, bg: "bg-rose-100 text-rose-600" },
 ];
 
+const EMAIL_REGEX = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
+
 export const ForgotPassword = () => {
   const dispatch = useDispatch();
   const navigate = useNavigate();
@@ -44,11 +46,12 @@ export const ForgotPassword = () => {
   const { loading, error, message } = useSelector((state) => state.userReducer);
 
   const [email, setEmail] = useState("");
+  const [emailTouched, setEmailTouched] = useState(false);
 
-  const isEmailValid = useMemo(
-    () => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim()),
-    [email],
-  );
+  const isEmailValid = useMemo(() => EMAIL_REGEX.test(email.trim()), [email]);
+
+  const showEmailError =
+    emailTouched && email.trim().length > 0 && !isEmailValid;
 
   const steps = useMemo(
     () => [
@@ -79,6 +82,11 @@ export const ForgotPassword = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    setEmailTouched(true);
+
+    if (!isEmailValid) {
+      return;
+    }
 
     try {
       await dispatch(forgotPasswordThunk({ email: email.trim() })).unwrap();
@@ -444,7 +452,7 @@ export const ForgotPassword = () => {
             </div>
 
             {/* Form */}
-            <form onSubmit={handleSubmit} className="space-y-4">
+            <form onSubmit={handleSubmit} noValidate className="space-y-4">
               <div className="fp-up" style={{ "--d": "300ms" }}>
                 <label className="block text-xs font-extrabold uppercase tracking-wider text-[#6b4a35] mb-2">
                   Registered Email Address
@@ -453,7 +461,11 @@ export const ForgotPassword = () => {
                 <div className="group relative">
                   <Mail
                     size={18}
-                    className="absolute left-4 top-1/2 -translate-y-1/2 text-[#c4a592] group-focus-within:text-orange-500 group-focus-within:scale-110 transition-all duration-300"
+                    className={`absolute left-4 top-1/2 -translate-y-1/2 group-focus-within:scale-110 transition-all duration-300 ${
+                      showEmailError
+                        ? "text-rose-500"
+                        : "text-[#c4a592] group-focus-within:text-orange-500"
+                    }`}
                   />
 
                   <input
@@ -461,9 +473,15 @@ export const ForgotPassword = () => {
                     placeholder="Enter your registered email"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
+                    onBlur={() => setEmailTouched(true)}
                     required
                     autoComplete="email"
-                    className={inputClass}
+                    aria-invalid={showEmailError}
+                    className={`${inputClass} ${
+                      showEmailError
+                        ? "!border-rose-400 focus:!border-rose-500 focus:!ring-rose-100"
+                        : ""
+                    }`}
                   />
 
                   {isEmailValid && (
@@ -472,6 +490,12 @@ export const ForgotPassword = () => {
                     </span>
                   )}
                 </div>
+
+                {showEmailError && (
+                  <p className="mt-1.5 text-xs font-semibold text-rose-600">
+                    Please enter a valid email address (e.g. name@example.com)
+                  </p>
+                )}
               </div>
 
               {/* Error Message */}
@@ -504,7 +528,7 @@ export const ForgotPassword = () => {
               <div className="fp-up pt-1" style={{ "--d": "380ms" }}>
                 <button
                   type="submit"
-                  disabled={loading || !email.trim()}
+                  disabled={loading || !isEmailValid}
                   className="fp-shine group w-full bg-gradient-to-r from-orange-600 via-amber-500 to-orange-600 bg-[length:200%_100%] hover:bg-right hover:-translate-y-1 hover:shadow-orange-500/45 active:scale-[0.97] disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:translate-y-0 disabled:active:scale-100 text-white font-extrabold py-4 rounded-2xl flex items-center justify-center gap-2 shadow-xl shadow-orange-500/30 transition-all duration-500 cursor-pointer"
                 >
                   {loading ? (

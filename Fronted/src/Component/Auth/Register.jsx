@@ -46,12 +46,17 @@ const ORBIT = [
   { e: "☕", a: 288 },
 ];
 
+const EMAIL_REGEX = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
+
+const isValidEmail = (email) => EMAIL_REGEX.test(email.trim());
+
 export const Register = () => {
   const dispatch = useDispatch();
   const navigate = useNavigate();
 
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [emailTouched, setEmailTouched] = useState(false);
 
   const [formData, setFormData] = useState({
     name: "",
@@ -106,20 +111,34 @@ export const Register = () => {
     return { label: "Strong", bar: "bg-emerald-500", text: "text-emerald-600" };
   }, [formData.password, passScore]);
 
+  const nameOk = formData.name.trim().length >= 2;
+  const emailValid = isValidEmail(formData.email);
+  const showEmailError =
+    emailTouched && formData.email.trim().length > 0 && !emailValid;
+  const phoneOk = formData.contactNumber.length === 10;
+  const passOk = formData.password.length >= 6;
+  const formValid = nameOk && emailValid && phoneOk && passOk;
+
   const handleSubmit = async (e) => {
     e.preventDefault();
+    setEmailTouched(true);
 
-    if (formData.name.trim().length < 2) {
+    if (!nameOk) {
       toast.error("Please enter a valid name");
       return;
     }
 
-    if (!/^\d{10}$/.test(formData.contactNumber)) {
+    if (!emailValid) {
+      toast.error("Please enter a valid email address");
+      return;
+    }
+
+    if (!phoneOk) {
       toast.error("Phone number must be exactly 10 digits");
       return;
     }
 
-    if (formData.password.length < 6) {
+    if (!passOk) {
       toast.error("Password must be at least 6 characters");
       return;
     }
@@ -127,13 +146,19 @@ export const Register = () => {
     try {
       setLoading(true);
 
-      const response = await dispatch(registerThunk(formData)).unwrap();
+      const response = await dispatch(
+        registerThunk({
+          ...formData,
+          name: formData.name.trim(),
+          email: formData.email.trim(),
+        }),
+      ).unwrap();
 
       toast.success(response.message || "Registration successful!");
 
       navigate("/otpVerify", {
         state: {
-          email: formData.email,
+          email: formData.email.trim(),
         },
       });
     } catch (error) {
@@ -142,9 +167,6 @@ export const Register = () => {
       setLoading(false);
     }
   };
-
-  const phoneOk = formData.contactNumber.length === 10;
-  const passOk = formData.password.length >= 6;
 
   const inputClass =
     "w-full bg-[#fff6ec] border border-orange-100 rounded-2xl py-3.5 pl-12 text-[#2b1608] text-sm font-medium placeholder:text-[#b8998a] outline-none transition-all duration-300 hover:border-orange-300 focus:bg-white focus:border-orange-500 focus:ring-4 focus:ring-orange-100 focus:-translate-y-0.5 focus:shadow-lg focus:shadow-orange-500/10";
@@ -483,7 +505,7 @@ export const Register = () => {
               </p>
             </div>
 
-            <form onSubmit={handleSubmit} className="space-y-4">
+            <form onSubmit={handleSubmit} noValidate className="space-y-4">
               {/* Full Name */}
               <div className="rg-up" style={{ "--d": "280ms" }}>
                 <label className="block text-sm font-bold mb-2">
@@ -511,18 +533,34 @@ export const Register = () => {
                   Email Address
                 </label>
                 <div className="group relative">
-                  <Mail size={19} className={iconClass} />
+                  <Mail
+                    size={19}
+                    className={`${iconClass} ${
+                      showEmailError ? "!text-rose-500" : ""
+                    }`}
+                  />
                   <input
                     type="email"
                     name="email"
                     placeholder="Enter your email"
                     value={formData.email}
                     onChange={handleChange}
+                    onBlur={() => setEmailTouched(true)}
                     required
                     autoComplete="email"
-                    className={`${inputClass} pr-4`}
+                    aria-invalid={showEmailError}
+                    className={`${inputClass} pr-4 ${
+                      showEmailError
+                        ? "!border-rose-400 focus:!border-rose-500 focus:!ring-rose-100"
+                        : ""
+                    }`}
                   />
                 </div>
+                {showEmailError && (
+                  <p className="mt-1.5 text-xs font-semibold text-rose-600">
+                    Please enter a valid email (e.g. name@example.com)
+                  </p>
+                )}
               </div>
 
               {/* Contact Number */}
@@ -647,7 +685,7 @@ export const Register = () => {
               <div className="rg-up pt-1" style={{ "--d": "600ms" }}>
                 <button
                   type="submit"
-                  disabled={loading}
+                  disabled={loading || !formValid}
                   className="rg-shine group w-full flex items-center justify-center gap-2 bg-gradient-to-r from-orange-600 via-amber-500 to-orange-600 bg-[length:200%_100%] hover:bg-right hover:-translate-y-1 hover:shadow-orange-500/50 active:scale-[0.97] disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:translate-y-0 disabled:active:scale-100 text-white font-bold py-4 rounded-2xl shadow-xl shadow-orange-500/30 transition-all duration-500 cursor-pointer"
                 >
                   {loading ? (

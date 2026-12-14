@@ -6,6 +6,7 @@ import razorpayInstance from "../../config/razorpay.js";
 import BookingModel from "../Model/BookingModel.js";
 import AddToCardModel from "../../AddToCard/Model/AddToCardModel.js";
 import ProductModel from "../../ProductManagement/Model/ProductModel.js";
+
 // Generate random 4 digit booking token
 const generateBookingToken = () => {
   return Math.floor(1000 + Math.random() * 9000).toString();
@@ -52,6 +53,7 @@ export const createRazorpayOrder = async (req, res) => {
           productName: product.productName,
           price: product.price,
           quantity: 1,
+          prepTime: product.prepTime ?? 10,
           subtotal: product.price,
         },
       ];
@@ -80,6 +82,7 @@ export const createRazorpayOrder = async (req, res) => {
           productName: product.productName,
           price: product.price,
           quantity: item.quantity,
+          prepTime: product.prepTime ?? 10,
           subtotal: product.price * item.quantity,
         };
       });

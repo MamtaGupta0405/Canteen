@@ -329,7 +329,7 @@ export const AddtoCart = () => {
             </p>
 
             <button
-              onClick={() => navigate("/product")}
+              onClick={() => navigate("/")}
               className="cart-shine mt-7 inline-flex items-center justify-center gap-2 bg-gradient-to-r from-orange-500 via-red-500 to-rose-500 text-white px-8 py-3.5 rounded-2xl font-extrabold shadow-lg shadow-orange-400/35 hover:-translate-y-0.5 active:scale-95 transition-all duration-300 cursor-pointer"
             >
               <Utensils size={18} />

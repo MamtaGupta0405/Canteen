@@ -42,17 +42,26 @@ const ORBIT = [
   { e: "🍩", a: 288 },
 ];
 
+const EMAIL_REGEX = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
+
+const isValidEmail = (email) => EMAIL_REGEX.test(email.trim());
+
 export const Login = () => {
   const dispatch = useDispatch();
   const navigate = useNavigate();
 
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [emailTouched, setEmailTouched] = useState(false);
 
   const [formData, setFormData] = useState({
     email: "",
     password: "",
   });
+
+  const emailValid = isValidEmail(formData.email);
+  const showEmailError =
+    emailTouched && formData.email.trim().length > 0 && !emailValid;
 
   const handleChange = (e) => {
     setFormData({
@@ -63,11 +72,27 @@ export const Login = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    setEmailTouched(true);
+
+    if (!isValidEmail(formData.email)) {
+      toast.error("Please enter a valid email address");
+      return;
+    }
+
+    if (!formData.password) {
+      toast.error("Please enter your password");
+      return;
+    }
 
     try {
       setLoading(true);
 
-      const response = await dispatch(loginThunk(formData)).unwrap();
+      const response = await dispatch(
+        loginThunk({
+          ...formData,
+          email: formData.email.trim(),
+        }),
+      ).unwrap();
 
       if (response?.token) {
         localStorage.setItem("token", response.token);
@@ -413,7 +438,7 @@ export const Login = () => {
               </p>
             </div>
 
-            <form onSubmit={handleSubmit} className="space-y-5">
+            <form onSubmit={handleSubmit} noValidate className="space-y-5">
               {/* Email */}
               <div className="lg-up" style={{ "--d": "300ms" }}>
                 <label className="block text-sm font-bold mb-2">
@@ -421,17 +446,33 @@ export const Login = () => {
                 </label>
 
                 <div className="group relative">
-                  <Mail size={19} className={iconClass} />
+                  <Mail
+                    size={19}
+                    className={`${iconClass} ${
+                      showEmailError ? "!text-rose-500" : ""
+                    }`}
+                  />
                   <input
                     type="email"
                     name="email"
                     value={formData.email}
                     onChange={handleChange}
+                    onBlur={() => setEmailTouched(true)}
                     placeholder="Enter your email"
                     required
-                    className={`${inputClass} pr-4`}
+                    aria-invalid={showEmailError}
+                    className={`${inputClass} pr-4 ${
+                      showEmailError
+                        ? "!border-rose-400 focus:!border-rose-500 focus:!ring-rose-100"
+                        : ""
+                    }`}
                   />
                 </div>
+                {showEmailError && (
+                  <p className="mt-1.5 text-xs font-semibold text-rose-600">
+                    Please enter a valid email (e.g. name@example.com)
+                  </p>
+                )}
               </div>
 
               {/* Password */}
@@ -474,9 +515,7 @@ export const Login = () => {
               <div className="lg-up pt-1" style={{ "--d": "460ms" }}>
                 <button
                   type="submit"
-                  disabled={
-                    loading || !formData.email.trim() || !formData.password
-                  }
+                  disabled={loading || !emailValid || !formData.password}
                   className="lg-shine w-full bg-gradient-to-r from-orange-600 via-amber-500 to-orange-600 bg-[length:200%_100%] hover:bg-right hover:-translate-y-1 hover:shadow-orange-500/50 active:scale-[0.97] disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:translate-y-0 disabled:active:scale-100 text-white font-bold py-4 rounded-2xl flex items-center justify-center gap-2 shadow-xl shadow-orange-500/30 transition-all duration-500"
                 >
                   {loading ? (
